@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import re
 import sys
 import tempfile
@@ -13,10 +14,13 @@ from pathlib import Path
 
 
 import converter as engine
+import slides
+import budget
 
 
 MODES = ("summary", "body", "weekly")
 AUTO = "auto"
+SLIDES = "slides"
 FRAMEWORK_MODES = {"weekly": ["weekly"], "comment": ["summary"], "depth": ["summary", "body"]}
 KIND_LABELS = {"weekly": "周报", "comment": "点评", "depth": "深度"}
 MODE_LABELS = {"summary": "摘要", "body": "正文", "weekly": "周报"}
@@ -38,6 +42,11 @@ class Progress:
     def step(self, text: str) -> None:
         self.done += 1
         print(f"[STEP {self.done}/{max(self.total, self.done)}] {text}", flush=True)
+
+    def add_step(self, text: str, kind: str, **work) -> None:
+        self.total += 1
+        self.note("[budget] " + json.dumps(dict(work, step=self.done + 1, kind=kind), ensure_ascii=False))
+        self.step(text)
 
     @staticmethod
     def note(text: str) -> None:
@@ -817,7 +826,18 @@ def convert(root: Path, source: Path, modes: list, output: Path, toc: bool,
                 progress.note("已按设置在摘要后附上文末三大财务预测表")
             if not soup.body.get_text(strip=True) and not soup.body.find("img"):
                 raise RuntimeError("转换结果为空，未生成 HTML。")
-            output.write_text(str(soup), encoding="utf-8")
+            html = str(soup).replace("\n", os.linesep)
+            if len(html.encode("utf-8")) > budget.TARGET_BYTES:
+                try:
+                    candidates = budget.count_word_candidates(html)
+                    progress.add_step(f"体积控制：从大到小重压图片（共 {candidates} 张候选）", "word", candidates=candidates)
+                    html = budget.compress_word_html(html, progress.note)
+                except Exception as exc:
+                    # 重压只为缩小体积：任何意外都交付压缩前的成品，超出上限时写出后照常提示
+                    progress.note(f"体积控制未能完成，按压缩前的成品交付：{type(exc).__name__}: {exc}")
+            content = html.encode("utf-8")
+            output.write_bytes(content)
+            budget.warn_if_oversize(len(content), progress.note)
             self_check = ""
             ran = []
             if any(m in modes for m in ("body", "weekly")):
@@ -841,7 +861,7 @@ def convert(root: Path, source: Path, modes: list, output: Path, toc: bool,
                     self_check = "；".join(ran)
             return {"title": word.report_title, "main_title": main_title,
                     "subtitle": word.subtitle, "report_kind": KIND_LABELS.get(title_kind, ""),
-                    "self_check": self_check, "forecast_stripped": bool(stripped_forecast),
+                    "self_check": self_check, "html_bytes": len(content), "forecast_stripped": bool(stripped_forecast),
                     "forecast_appended": bool(forecast_blocks),
                     "self_check_hint": self_check_hint(modes, bool(ran), bool(forecast_blocks))}
     finally:
@@ -862,22 +882,29 @@ def main() -> int:
     parser.add_argument("--forecast-tables", action="store_true")
     args = parser.parse_args()
     modes = args.modes.split(",")
-    if modes != [AUTO]:
-        if not modes or any(mode not in MODES for mode in modes) or len(set(modes)) != len(modes):
-            parser.error("--modes 必须是 auto，或 summary、body、weekly 的非重复组合")
-        if "body" in modes and "weekly" in modes:
-            parser.error("body 与 weekly 不能同时选择")
     source = args.source.resolve()
     output = args.output.resolve()
-    if not source.is_file() or source.suffix.lower() not in {".doc", ".docx"}:
-        parser.error("--source 必须是现有 .doc 或 .docx 文件")
+    if not source.is_file() or source.suffix.lower() not in {".doc", ".docx"} | set(slides.SLIDE_SUFFIXES):
+        parser.error("--source 必须是现有 .doc、.docx、.pdf、.ppt 或 .pptx 文件")
+    if slides.is_slide_source(source):
+        if modes not in ([AUTO], [SLIDES]):
+            parser.error("PDF/PPT 只能用 --modes slides 或 auto")
+    elif modes != [AUTO]:
+        if not modes or any(mode not in MODES for mode in modes) or len(set(modes)) != len(modes):
+            parser.error("--modes 必须是 auto、slides，或 summary、body、weekly 的非重复组合")
+        if "body" in modes and "weekly" in modes:
+            parser.error("body 与 weekly 不能同时选择")
     if output == source or output.suffix.lower() != ".html":
         parser.error("--output 必须是独立的 .html 文件")
     metadata = args.metadata.resolve() if args.metadata else None
     if metadata and (metadata in {source, output} or metadata.suffix.lower() != ".json"):
         parser.error("--metadata 必须是独立的 .json 文件")
     try:
-        title_fields = convert(args.root.resolve(), source, modes, output, args.toc, args.forecast_tables)
+        if slides.is_slide_source(source):
+            output.parent.mkdir(parents=True, exist_ok=True)
+            title_fields = slides.convert(source, output, Progress())
+        else:
+            title_fields = convert(args.root.resolve(), source, modes, output, args.toc, args.forecast_tables)
         if metadata:
             try:
                 metadata.parent.mkdir(parents=True, exist_ok=True)

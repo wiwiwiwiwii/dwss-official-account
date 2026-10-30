@@ -1,8 +1,8 @@
 <!--
 来源：wechatjs/verify-article-structure-spec（腾讯，MIT 许可，见同目录 LICENSE-verify-article-structure-spec.txt）
 URL：https://github.com/wechatjs/verify-article-structure-spec/blob/main/verify_article_structure.md
-版本：main 分支提交 0fa8ad266466001c9a651f99a79ff623ccb89d68（2026-10-19T12:21:24Z）
-抓取日期：2026-10-20（原文逐字保存，本注释之外未改动）
+版本：main 分支提交 bd110f9070c61f0fdf83fbf8b516e24bf455dfda（2026-10-27T08:10:55Z）
+抓取日期：2026-10-29（原文逐字保存，本注释之外未改动）
 -->
 
 ## 前言
@@ -418,7 +418,7 @@ caret-color: rgba(0, 0, 0, 0);
 
 **错误场景**
 
-设置`SVG`动画`animate`的`begin`属性时仅设置了`touchstart`
+设置 SVG 动画元素（`animate`、`animateTransform`、`animateMotion`）的 `begin` 属性时，包含 `touchstart` 但未包含 `click`。
 
 **错误示例**
 

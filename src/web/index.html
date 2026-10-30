@@ -16,6 +16,7 @@ button{transition:background-color .16s ease,border-color .16s ease,box-shadow .
 .program-credit{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;font-family:inherit;color:rgba(35,39,42,.55);font-weight:400}.program-credit>span{white-space:nowrap}.program-credit .author{margin:0 .55em;color:#202225;font-size:1.08em;font-weight:600;font-style:normal;letter-spacing:.28em;line-height:1}
 .mode{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease}.mode:hover:has(input:not(:disabled)){background:#f4f8f3;border-color:#89a893;box-shadow:0 2px 5px #203c350d}.mode.selected:hover:has(input:not(:disabled)){background:#e5f0e1;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green),0 2px 5px #203c350d}@media(prefers-reduced-motion:reduce){.mode{transition:none}}
 .title-example{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:#f7faf6;color:var(--ink);font-size:13px;line-height:1.8;overflow-wrap:anywhere}.example-label{font-weight:500;margin-bottom:5px}
+.mode-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.mode.unavailable{opacity:.45;cursor:not-allowed}@media(max-width:560px){.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -28,14 +29,14 @@ box.innerHTML="当前浏览器版本过旧或处于兼容模式，工作台无�
 box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.href));box.style.display="block";})();
 </script>
 <div class="shell">
-<header><div class="brand"><div class="mark" aria-hidden="true">文</div><div><strong>报告转公众号</strong> <span id="version" style="display:inline-block;margin-left:6px;font-size:11px;color:var(--muted);white-space:nowrap">{{APP_VERSION}}</span><a id="update" class="hidden" target="_blank" rel="noopener noreferrer" style="display:none;margin-left:6px;padding:1px 7px;border:1px solid var(--green);border-radius:9px;font-size:11px;color:var(--green);text-decoration:none;white-space:nowrap"></a><small class="tagline">东吴研报模板 · Word 一键转公众号</small></div></div><div class="header-actions"><a id="lastJobTop" class="small primary hidden" style="display:inline-block;text-decoration:none;border:1px solid var(--green);border-radius:9px"></a><button id="shutdown" class="quiet small">关闭工作台</button></div></header>
-<section class="intro"><p>导入 Word 报告，选择提取方式，生成后本页跳转到结果页预览并复制。</p></section>
+<header><div class="brand"><div class="mark" aria-hidden="true">文</div><div><strong>报告转公众号</strong> <span id="version" style="display:inline-block;margin-left:6px;font-size:11px;color:var(--muted);white-space:nowrap">{{APP_VERSION}}</span><a id="update" class="hidden" target="_blank" rel="noopener noreferrer" style="display:none;margin-left:6px;padding:1px 7px;border:1px solid var(--green);border-radius:9px;font-size:11px;color:var(--green);text-decoration:none;white-space:nowrap"></a><small class="tagline">东吴研报模板 · Word / PPT 一键转公众号</small></div></div><div class="header-actions"><a id="lastJobTop" class="small primary hidden" style="display:inline-block;text-decoration:none;border:1px solid var(--green);border-radius:9px"></a><button id="shutdown" class="quiet small">关闭工作台</button></div></header>
+<section class="intro"><p>导入 <span id="introFormats">Word、PDF 或 PPT</span> 报告，选择提取方式，生成后本页跳转到结果页预览并复制。</p></section>
 <div id="stopped" class="card stopped hidden" role="status">工作台已关闭，本次临时结果将被清理。再次使用时，请重新运行启动程序。</div>
 <main id="workspace">
-<div class="card env-strip"><div class="env-head"><span id="envSummary" class="env-summary">正在检查运行环境…</span><span class="env-buttons"><button id="refresh" class="small quiet">重新检查</button><button id="install" class="small hidden">安装缺失依赖</button></span></div><div id="dependencies" class="hidden"></div><div id="dependencyError" class="error" role="alert"></div><div id="installProgress" class="install-progress hidden" role="status" aria-live="polite"><div class="install-steps"><span id="downloadStep">1 下载依赖</span><span id="installStep">2 安装依赖</span></div><progress id="downloadProgress" aria-label="正在下载依赖"></progress><div><span id="installSpinner" class="spinner" aria-hidden="true"></span><span id="installPhase"></span></div></div><details id="installDetails" class="hidden"><summary class="hint">安装详情</summary><pre id="installLog" class="log hidden"></pre></details></div>
-<section class="card"><div class="step-title"><span class="step">01</span><h2>添加报告</h2><span class="sub">支持 .doc / .docx，可批量添加</span></div>
-<div class="drop" id="drop"><div class="file-icon" aria-hidden="true"></div><p>将报告拖到这里</p><div class="hint">文件仅在本地处理，不会上传云端</div><button id="choose" class="small">选择文件</button><input id="picker" type="file" accept=".doc,.docx" multiple hidden></div>
-<div class="path-entry"><textarea id="path" rows="2" aria-label="Windows 文件路径" placeholder="或在此粘贴文件路径，支持带引号路径；多份文件每行一条" style="width:100%;min-width:0;resize:vertical;border:1px solid #dce5df;border-radius:9px;padding:10px 12px;font:13px/1.6 Microsoft YaHei,sans-serif"></textarea><button id="addPath">添加路径</button></div>
+<div class="card env-strip"><div class="env-head"><span id="envSummary" class="env-summary">正在检查运行环境…</span><span class="env-buttons"><button id="refresh" class="small quiet">重新检查</button><button id="install" class="small hidden">安装缺失依赖</button></span></div><div id="envNote" class="hint hidden"></div><div id="dependencies" class="hidden"></div><div id="dependencyError" class="error" role="alert"></div><div id="installProgress" class="install-progress hidden" role="status" aria-live="polite"><div class="install-steps"><span id="downloadStep">1 下载依赖</span><span id="installStep">2 安装依赖</span></div><progress id="downloadProgress" aria-label="正在下载依赖"></progress><div><span id="installSpinner" class="spinner" aria-hidden="true"></span><span id="installPhase"></span></div></div><details id="installDetails" class="hidden"><summary class="hint">安装详情</summary><pre id="installLog" class="log hidden"></pre></details></div>
+<section class="card"><div class="step-title"><span class="step">01</span><h2>添加报告</h2><span class="sub" id="formatsHint">支持 Word、PDF、PPT，可批量添加</span></div>
+<div class="drop" id="drop"><div class="file-icon" aria-hidden="true"></div><p>将报告拖到这里</p><div class="hint">文件仅在本地处理，不会上传云端</div><button id="choose" class="small">选择文件</button><input id="picker" type="file" accept=".doc,.docx,.pdf,.ppt,.pptx" multiple hidden></div>
+<div class="path-entry"><textarea id="path" rows="2" aria-label="文件路径" placeholder="或在此粘贴文件路径，支持带引号路径；多份文件每行一条" style="width:100%;min-width:0;resize:vertical;border:1px solid #dce5df;border-radius:9px;padding:10px 12px;font:13px/1.6 Microsoft YaHei,sans-serif"></textarea><button id="addPath">添加路径</button></div>
 <ul class="files" id="files" aria-label="已添加报告"></ul><div id="inputError" class="error" role="alert"></div>
 <p id="selection" class="hint" style="margin:6px 0 0">尚未添加报告</p>
 </section>
@@ -45,6 +46,7 @@ box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.hr
 <label class="mode"><input type="radio" name="preset" value="summary"><strong>点评</strong><span>仅提取报告摘要</span></label>
 <label class="mode"><input type="radio" name="preset" value="depth"><strong>深度</strong><span>摘要+目录+正文</span></label>
 <label class="mode"><input type="radio" name="preset" value="weekly"><strong>周报</strong><span>仅周报正文</span></label>
+<label class="mode"><input type="radio" name="preset" value="slides"><strong id="slidesName">PPT</strong><span id="slidesCaption">PDF / PPT 逐页转图片</span></label>
 </div>
 <label class="toc" title="深度：保留正文末尾的三表区块；点评：把文末三表附在摘要之后"><input type="checkbox" id="forecastTables" {{FORECAST_TABLES}}>输出文末盈利预测三表</label>
 <details class="advanced"><summary>更多设置</summary>
@@ -64,7 +66,8 @@ box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.hr
 <section class="action-card" aria-live="polite"><button id="convert" class="primary" disabled>生成微信文章 ↗</button><div id="jobError" class="error" role="alert"></div><p class="recover-line"><span id="progressTitle" class="hidden"></span><a id="lastJob" class="hidden"></a></p></section>
 <section class="card guide"><details><summary style="cursor:pointer;color:#577364;text-decoration:underline;text-underline-offset:3px">说明</summary>
 <ol style="margin:12px 0 0;padding-left:20px;line-height:2">
-<li>需要本机安装并可正常使用的 Microsoft Word 桌面版。</li>
+<li>Word 报告需要本机安装并可正常使用的 Microsoft Word 桌面版。</li>
+<li>PDF 与 PPT 报告逐页转成图片（正文不可编辑），标题取自首页；.ppt/.pptx 需要本机 PowerPoint 桌面版，PDF 不需要。自动模式按文件格式识别。</li>
 <li>匹配 2026 标准研报模板，正文标题须使用【正文】一级/二级/三级 Word 样式（手工输入的标题编号不识别）；模板更新或写作格式不标准时可能出错，发布前请在公众号编辑器中核对内容起止、文字、图表及来源。</li>
 <li>图表清晰度上限为 220 PPI 导出；大图或对清晰度要求较高的图请人工检查，转换无法提高源图清晰度。</li>
 <li>「输出文末盈利预测三表」默认不勾选：勾选后深度报告保留正文末尾的“XX三大财务预测表”区块，点评报告则把该区块附在摘要之后（多跑一遍正文转换，耗时相应增加）。</li>
@@ -79,9 +82,11 @@ box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.hr
   const $ = id => document.getElementById(id);
   const inputs = [];
   let active = false, stopped = false, ready = false, installRunning = false, statusTimer, reportType = '自动', tocEnabled = true, titleStyleManual = false, manualErrorUntil = 0;
+  let extractionModes = [], forecastTablesEnabled = $('forecastTables').checked;
   const client = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Math.random().toString(36).slice(2);
   const autoPreset = () => document.querySelector('[name=preset][value=auto]').checked;
-  const modes = () => autoPreset() ? ['auto'] : [...document.querySelectorAll('[data-mode]:checked')].map(el => el.dataset.mode);
+  const slidesPreset = () => document.querySelector('[name=preset][value=slides]').checked;
+  const modes = () => autoPreset() ? ['auto'] : slidesPreset() ? ['slides'] : extractionModes;
   const message = (id, text) => { $(id).textContent = text || ''; };
   async function api(path, options = {}) {
     const response = await fetch(new URL(path, location.href), {cache:'no-store', ...options});
@@ -92,13 +97,65 @@ box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.hr
     return data;
   }
   const post = (path, data) => api(path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  // 本机 Office 情况：true 就绪、false 未检测到、null 未知（环境检查未完成时不按缺失处理）
+  function office() {
+    const state = kind => {const row = lastDependencies.find(item => item.needed_for === kind); return row ? !!row.ok : null;};
+    return {word: state('word'), ppt: state('ppt')};
+  }
+  // 缺哪一项就不收哪种格式：缺 Word 不收 .doc/.docx，缺 PowerPoint 不收 .ppt/.pptx；PDF 不需要 Office
+  function acceptedSuffix(name) {
+    const {word, ppt} = office();
+    if (/\.docx?$/i.test(name)) return word !== false;
+    if (/\.pptx?$/i.test(name)) return ppt !== false;
+    return /\.pdf$/i.test(name);
+  }
+  function officeRejectNote() {
+    const {word, ppt} = office(), parts = [];
+    const wordNote = lastDependencies.find(item => item.needed_for === 'word' && item.note)?.note;   // Mac 版：Word 不是装不装的问题
+    if (word === false) parts.push(wordNote ? `${wordNote}，不能添加 .doc/.docx` : '未检测到 Word，不能添加 .doc/.docx');
+    if (ppt === false) parts.push('未检测到 PowerPoint，不能添加 .ppt/.pptx（可先在装有 PowerPoint 的电脑上导出 PDF）');
+    return parts.join('；');
+  }
+  function renderOffice() {
+    const {word, ppt} = office();
+    // (a) 缺 Word：点评、深度、周报三张卡与更多设置里的提取组合置灰；选中的是它们（或自定义的提取组合）时退回自动
+    for (const value of ['summary','depth','weekly'])
+      document.querySelector(`[name=preset][value=${value}]`).closest('.mode').classList.toggle('unavailable', word === false);
+    const checked = document.querySelector('[name=preset]:checked');
+    if (word === false && (checked ? ['summary','depth','weekly'].includes(checked.value) : extractionModes.length)) {
+      const auto = document.querySelector('[name=preset][value=auto]'); auto.checked = true; auto.onchange();
+    }
+    // (b) 缺 PowerPoint：第五张卡只收 PDF
+    $('slidesName').textContent = ppt === false ? 'PDF' : 'PPT';
+    $('slidesCaption').textContent = ppt === false ? 'PDF 逐页转图片' : 'PDF / PPT 逐页转图片';
+    const formats = [word !== false && 'Word', 'PDF', ppt !== false && 'PPT'].filter(Boolean);
+    $('formatsHint').textContent = `支持 ${formats.join('、')}，可批量添加`;
+    $('introFormats').textContent = formats.length > 1 ? `${formats.slice(0, -1).join('、')} 或 ${formats[formats.length - 1]}` : formats[0];
+    $('picker').accept = [word !== false && '.doc,.docx', '.pdf', ppt !== false && '.ppt,.pptx'].filter(Boolean).join(',');
+    // 没有选中的卡即自定义提取组合（更多设置里勾的），原样保留
+    updateModes(document.querySelector('[name=preset]:checked')?.value || '');
+  }
+  function officeBlock() {
+    // 批里有哪种格式才要求对应的 Office：Word 文件要 Word，.ppt/.pptx 要 PowerPoint，PDF 都不要
+    const need = {word: inputs.some(item => /\.docx?$/i.test(item.name)), ppt: inputs.some(item => /\.pptx?$/i.test(item.name))};
+    const missing = lastDependencies.filter(item => item.needed_for && !item.ok && need[item.needed_for]);
+    const noted = missing.filter(item => item.note), plain = missing.filter(item => !item.note);
+    return [...noted.map(item => item.note),
+            plain.length && `未检测到 ${plain.map(item => item.name).join('、')}，无法转换其中的${plain.map(item => item.needed_for === 'word' ? ' Word 报告' : ' .ppt/.pptx').join('与')}`].filter(Boolean).join('；');
+  }
   function controls() {
-    $('convert').disabled = stopped || active || !ready || !inputs.length || !modes().length || installRunning;
-    $('selection').textContent = inputs.length ? `已添加 ${inputs.length} 份报告${!ready ? ' · 请先完成环境检查' : ''}` : '尚未添加报告';
+    const block = ready ? officeBlock() : '';
+    $('convert').disabled = stopped || active || !ready || !!block || !inputs.length || !modes().length || installRunning;
+    $('selection').textContent = inputs.length ? `已添加 ${inputs.length} 份报告${!ready ? ' · 请先完成环境检查' : block ? ' · ' + block : ''}` : '尚未添加报告';
     $('convert').textContent = active ? '正在处理…' : '生成微信文章 ↗';
-    for (const el of document.querySelectorAll('#choose,#picker,#addPath,#path,[name=preset],[data-mode],#titleStyle,#titlePrefix,#forecastTables,#titleSubtitle,#titleType,.remove')) el.disabled = active || stopped;
-    $('toc').disabled = active || stopped;
-    $('toc').checked = !active && !stopped && tocEnabled;
+    for (const el of document.querySelectorAll('#choose,#picker,#addPath,#path,[name=preset],#titleStyle,#titlePrefix,#titleSubtitle,#titleType,.remove')) el.disabled = active || stopped;
+    const noWord = office().word === false;
+    for (const value of ['summary','depth','weekly']) document.querySelector(`[name=preset][value=${value}]`).disabled = active || stopped || noWord;
+    for (const el of document.querySelectorAll('[data-mode]')) {el.disabled = active || stopped || slidesPreset() || noWord; el.checked = !el.disabled && extractionModes.includes(el.dataset.mode);}
+    $('toc').disabled = $('forecastTables').disabled = active || stopped || slidesPreset();
+    $('toc').checked = !$('toc').disabled && tocEnabled;
+    // 转换中只置灰、保留勾选显示（同 v2.1）；PPT 入口没有三表，显示为不勾选，记住的选择不变
+    $('forecastTables').checked = !slidesPreset() && forecastTablesEnabled;
     renderTitleExample();
   }
   function renderFiles() {
@@ -115,12 +172,14 @@ box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.hr
   }
   function addFiles(files) {
     if (active || stopped) return;
-    const rejected = [];
+    const rejected = [], officeRejected = [];
     for (const file of files) {
-      if (!/\.(doc|docx)$/i.test(file.name) || file.name.startsWith('~$') || file.size > 100*1024*1024 || inputs.length >= 30) { rejected.push(file.name); continue; }
+      if (!/\.(doc|docx|pdf|ppt|pptx)$/i.test(file.name) || file.name.startsWith('~$') || file.size > 100*1024*1024 || inputs.length >= 30) { rejected.push(file.name); continue; }
+      if (!acceptedSuffix(file.name)) { officeRejected.push(file.name); continue; }
       if (!inputs.some(item => item.file && item.file.name === file.name && item.file.size === file.size && item.file.lastModified === file.lastModified)) inputs.push({name:file.name,file});
     }
-    message('inputError',rejected.length ? `未添加以下文件（仅限 Word 正式文件，每份最多 100 MB，每批最多 30 份）：${rejected.join('、')}` : ''); renderFiles();
+    message('inputError',[rejected.length ? `未添加以下文件（仅限 Word、PDF 或 PPT 正式文件，每份最多 100 MB，每批最多 30 份）：${rejected.join('、')}` : '',
+      officeRejected.length ? `${officeRejectNote()}：${officeRejected.join('、')}` : ''].filter(Boolean).join('\n')); renderFiles();
   }
   $('choose').onclick = () => $('picker').click();
   $('picker').onchange = () => { addFiles($('picker').files); $('picker').value = ''; };
@@ -129,25 +188,30 @@ box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.hr
   $('drop').addEventListener('drop',e => {e.preventDefault(); $('drop').classList.remove('drag'); addFiles(e.dataTransfer.files);});
   document.addEventListener('dragover',e => e.preventDefault());
   document.addEventListener('drop',e => e.preventDefault());
+  const isMac = /Mac/i.test(navigator.platform);   // Mac 版另收以 / 开头的绝对路径
   function addPath() {
     const paths = $('path').value.split(/\r?\n/).map(line => line.trim().replace(/^"(.*)"$/,'$1')).filter(Boolean);
-    const rejected = [];
+    const rejected = [], officeRejected = [];
     for (const path of paths) {
-      if (!/^(?:[a-z]:[\\/]|\\\\)/i.test(path) || !/\.(doc|docx)$/i.test(path) || path.split(/[\\/]/).pop().startsWith('~$') || inputs.length >= 30) {rejected.push(path);continue;}
+      if (!(/^(?:[a-z]:[\\/]|\\\\)/i.test(path) || (isMac && path.startsWith('/'))) ||!/\.(doc|docx|pdf|ppt|pptx)$/i.test(path) || path.split(/[\\/]/).pop().startsWith('~$') || inputs.length >= 30) {rejected.push(path);continue;}
+      if (!acceptedSuffix(path)) {officeRejected.push(path);continue;}
       if (!inputs.some(item => item.path && item.path.toLowerCase() === path.toLowerCase())) inputs.push({path,name:path.split(/[\\/]/).pop()});
     }
-    $('path').value = rejected.join('\n'); message('inputError',rejected.length?'部分路径未添加，请检查是否是完整 Word 文件路径，以及是否超过每批 30 份。':''); renderFiles();
+    $('path').value = rejected.concat(officeRejected).join('\n');
+    message('inputError',[rejected.length?'部分路径未添加，请检查是否是完整 Word、PDF 或 PPT 文件路径，以及是否超过每批 30 份。':'',
+      officeRejected.length ? officeRejectNote() + '。' : ''].filter(Boolean).join('\n')); renderFiles();
   }
   $('addPath').onclick = addPath;
   $('path').onkeydown = e => {if (e.key === 'Enter' && !e.shiftKey) {e.preventDefault();addPath();}};
   function updateModes(preset = '') {
     document.querySelectorAll('[name=preset]').forEach(el => {el.checked = el.value === preset; el.closest('.mode').classList.toggle('selected',el.checked);});
     const selected = modes(), names = {summary:'摘要',body:'正文',weekly:'周报'};
-    message('modeLabel',selected[0] === 'auto' ? '自动识别报告类型' : selected.length ? `提取${selected.map(mode => names[mode]).join(' + ')}` : '请至少选择一种提取模式'); controls();
+    message('modeLabel',selected[0] === 'auto' ? '自动识别报告类型' : selected[0] === 'slides' ? (office().ppt === false ? 'PDF 逐页转为图片' : 'PDF / PPT 逐页转为图片') : selected.length ? `提取${selected.map(mode => names[mode]).join(' + ')}` : '请至少选择一种提取模式'); controls();
   }
-  document.querySelectorAll('[name=preset]').forEach(el => el.onchange = () => {const auto = el.value === 'auto'; const selected = auto ? [] : el.value === 'depth' ? ['summary','body'] : [el.value]; reportType = auto ? '自动' : {summary:'点评',depth:'深度',weekly:'周报'}[el.value]; tocEnabled = auto || el.value === 'depth'; titleStyleManual = false; $('titleStyle').value=reportType; document.querySelectorAll('[data-mode]').forEach(box => box.checked = selected.includes(box.dataset.mode)); updateModes(el.value);});
+  document.querySelectorAll('[name=preset]').forEach(el => el.onchange = () => {const auto = el.value === 'auto', slides = el.value === 'slides'; if (!slides) {extractionModes = auto ? [] : el.value === 'depth' ? ['summary','body'] : [el.value]; tocEnabled = auto || el.value === 'depth';} reportType = auto || slides ? '自动' : {summary:'点评',depth:'深度',weekly:'周报'}[el.value]; titleStyleManual = false; $('titleStyle').value=reportType; updateModes(el.value);});
   $('titleStyle').onchange = () => {titleStyleManual = true;};
   $('toc').onchange = () => {tocEnabled=$('toc').checked;};
+  $('forecastTables').onchange = () => {forecastTablesEnabled=$('forecastTables').checked;};
   function renderTitleExample() {
     $('subtitleSep').disabled = !$('titleSubtitle').checked || active || stopped;
     $('typeSep').disabled = !$('titleType').checked || active || stopped;
@@ -157,7 +221,7 @@ box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.hr
   }
   for (const id of ['titlePrefix','subtitleSep','typeSep']) $(id).oninput = renderTitleExample;
   for (const id of ['titleSubtitle','titleType']) $(id).onchange = renderTitleExample;
-  document.querySelectorAll('[data-mode]').forEach(el => el.onchange = () => {if (el.checked && ['body','weekly'].includes(el.dataset.mode)) document.querySelector(`[data-mode="${el.dataset.mode === 'body' ? 'weekly' : 'body'}"]`).checked = false; updateModes(); const picked = modes(); reportType = picked.includes('weekly') ? '周报' : picked.includes('body') ? '深度' : '点评'; if (!titleStyleManual) $('titleStyle').value = reportType;});
+  document.querySelectorAll('[data-mode]').forEach(el => el.onchange = () => {if (el.checked && ['body','weekly'].includes(el.dataset.mode)) document.querySelector(`[data-mode="${el.dataset.mode === 'body' ? 'weekly' : 'body'}"]`).checked = false; extractionModes = [...document.querySelectorAll('[data-mode]:checked')].map(box => box.dataset.mode); updateModes(); const picked = modes(); reportType = picked.includes('weekly') ? '周报' : picked.includes('body') ? '深度' : '点评'; if (!titleStyleManual) $('titleStyle').value = reportType;});
   function setProgress(text) {const el = $('progressTitle'); el.textContent = text || ''; el.classList.toggle('hidden',!text);}
   function showLog(id, value) {const text = Array.isArray(value) ? value.join('\n') : String(value || ''); message(id,text); $(id).classList.toggle('hidden',!text); $(id).scrollTop = $(id).scrollHeight;}
   function showInstall(install = {}) {
@@ -174,13 +238,22 @@ box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.hr
   let lastDependencies = [];
   function renderDependencies(list, unknown) {
     $('dependencies').textContent = '';
+    $('envNote').classList.add('hidden');
     const summary = $('envSummary');
     if (!list.length) {summary.textContent = unknown ? '运行环境状态未知，请重新检查' : '正在检查运行环境…'; summary.className = 'env-summary' + (unknown ? ' unknown' : ''); $('dependencies').classList.add('hidden'); return;}
-    const allOk = !unknown && list.every(item => item.ok);
-    summary.textContent = unknown ? '运行环境待检测，请重新检查' : allOk ? (list.length === 1 ? `${list[0].name} · 就绪` : `运行环境 ${list.length} 项 · 全部就绪`) : '运行环境未就绪';
-    summary.className = `env-summary ${unknown ? 'unknown' : allOk ? 'ok' : 'missing'}`;
-    // 打包版正常时只有汇总一行；源码运行（多项）或任何异常时展开明细
-    const detail = unknown || !allOk || list.length > 1;
+    // Office 两项（needed_for）按批里的文件格式各自必需：缺哪一项只挡对应格式，见 officeBlock()
+    const allOk = !unknown && list.every(item => item.ok || item.optional === true);
+    const office = list.filter(item => item.needed_for), missing = office.filter(item => !item.ok);
+    const officeOnly = list.every(item => item.needed_for);
+    const readyNames = office.filter(item => item.ok).map(item => item.name.replace(/^Microsoft | 桌面版$/g,''));
+    summary.textContent = unknown ? '运行环境待检测，请重新检查' : !allOk ? '运行环境未就绪'
+      : officeOnly ? (readyNames.length ? `Microsoft ${readyNames.join(' / ')} 桌面版 · 就绪` : '未检测到 Microsoft Word / PowerPoint 桌面版')
+      : list.every(item => item.ok) ? `运行环境 ${list.length} 项 · 全部就绪` : '运行环境必需项 · 就绪';
+    summary.className = `env-summary ${unknown ? 'unknown' : allOk && readyNames.length ? 'ok' : 'missing'}`;
+    const notes = {word:'未检测到 Word：Word 报告无法转换（WPS 不能替代），PDF / PPT 不受影响', ppt:'未检测到 PowerPoint：.ppt/.pptx 无法转换，Word 与 PDF 不受影响'};
+    if (!unknown && missing.length) {message('envNote',missing.map(item => item.note || notes[item.needed_for]).join('；')); $('envNote').classList.remove('hidden');}
+    // 打包版只缺 PowerPoint 时只显示汇总与提示；源码运行、必需项异常或缺 Word（保留安装指引）时展开明细
+    const detail = unknown || !allOk || !officeOnly || missing.some(item => item.needed_for === 'word' && !item.note);
     $('dependencies').classList.toggle('hidden', !detail);
     if (!detail) return;
     list.forEach(item => {const row = document.createElement('div'), dot = document.createElement('span'), text = document.createElement('div'), name = document.createElement('strong'); row.className = `dependency ${unknown ? 'unknown' : item.ok ? 'ok' : 'missing'}`; dot.className = 'dot'; name.textContent = `${item.name} · ${unknown ? '待检测' : item.ok ? '就绪' : '未就绪'}`; text.append(name); if(!unknown && !item.ok && item.detail){const detail=document.createElement('small');detail.textContent=item.detail;text.append(detail);} row.append(dot,text); $('dependencies').append(row);});
@@ -197,11 +270,12 @@ box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.hr
       if (seq !== statusSeq) return;
       statusFails = 0;
       const dependencies = data.dependencies || [];
-      ready = dependencies.length > 0 && dependencies.every(item => item.ok);
+      ready = dependencies.length > 0 && dependencies.every(item => item.ok || item.optional === true);
       lastDependencies = dependencies;
       renderDependencies(dependencies);
+      renderOffice();
       installRunning = data.install?.state === 'running';
-      $('install').classList.toggle('hidden',!dependencies.some(item => !item.ok && item.installable) && !installRunning);
+      $('install').classList.toggle('hidden',!dependencies.some(item => !item.ok && item.installable && item.optional !== true) && !installRunning);
       $('install').disabled = installRunning || active;
       $('install').textContent = installRunning ? '正在安装…' : '安装缺失依赖';
       showLog('installLog',data.install?.log);
@@ -251,7 +325,7 @@ box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.hr
         try {uploaded = await api('api/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Filename':encodeURIComponent(item.name)},body:item.file});} catch (error) {throw new Error(`文件“${item.name}”读取失败：${error.message}。本批次未提交，已选文件保留，请重试。`);}
         prepared.push({upload:uploaded.id});
       }
-      const job = await post('api/jobs',{inputs:prepared,modes:modes(),toc:tocEnabled,forecast_tables:$('forecastTables').checked,report_type:reportType,title_type:$('titleStyle').value,title_prefix:$('titlePrefix').value,
+      const job = await post('api/jobs',{inputs:prepared,modes:modes(),toc:!slidesPreset() && tocEnabled,forecast_tables:!slidesPreset() && forecastTablesEnabled,report_type:reportType,title_type:$('titleStyle').value,title_prefix:$('titlePrefix').value,
         title_include_subtitle:$('titleSubtitle').checked,title_subtitle_sep:$('subtitleSep').value,title_include_type:$('titleType').checked,title_type_sep:$('typeSep').value});
       setProgress('转换已开始，正在打开结果页…');
       location.assign(new URL(`job/${encodeURIComponent(job.id)}`,location.href));

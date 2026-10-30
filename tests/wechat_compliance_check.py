@@ -288,8 +288,9 @@ def audit(html_text: str) -> Report:
     for n in nodes:
         if n.tag == "pre" and n.has_text():
             report.fail("C8", "出现 <pre>：窄屏不换行会被截断（规范 1.8）；代码块用 section+p+br")
-        if n.tag == "animate" and "touchstart" in n.attrs.get("begin", "") and "click" not in n.attrs.get("begin", ""):
-            report.fail("C17", "SVG 动画 begin 只写了 touchstart（规范 1.7）")
+        if (n.tag in ("animate", "animatetransform", "animatemotion") and "touchstart" in n.attrs.get("begin", "")
+                and "click" not in n.attrs.get("begin", "")):
+            report.fail("C17", "SVG 动画 begin 含 touchstart 但没有 click（规范 1.7）")
         if n.tag == "svg":
             report.fail("C17", "正文内嵌 SVG：深色模式不转换，固定颜色可能看不见（规范 4.4.1）")
         if n.tag == "span" and "leaf" in n.attrs and any(c.tag in BLOCK_TAGS for c in n.walk()):

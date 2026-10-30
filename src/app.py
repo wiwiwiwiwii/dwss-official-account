@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import ctypes
 import importlib
+import importlib.util
 import json
 import math
 import os
@@ -22,20 +24,32 @@ import webbrowser
 
 import maintenance
 
+if sys.platform == "darwin":
+    # Mac 专属实现在工作区的 mac/；打包版由 mac/workbench-mac.spec 打进包内
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mac"))
+    import mac_platform
+
 
 HERE = Path(__file__).resolve().parent
-APP_VERSION = "v2.1.0"
-PACKAGES = {"pywin32": "win32com.client", "beautifulsoup4": "bs4", "python-docx": "docx", "Pillow": "PIL.Image"}
+APP_VERSION = "v3.0.0"
+PACKAGES = {"pywin32": "win32com.client", "beautifulsoup4": "bs4", "python-docx": "docx", "Pillow": "PIL.Image", "pypdfium2": "pypdfium2"}
+if sys.platform == "darwin":
+    del PACKAGES["pywin32"]
+SLIDE_SUFFIXES = (".pdf", ".ppt", ".pptx")
+SOURCE_SUFFIXES = (".doc", ".docx") + SLIDE_SUFFIXES
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MAX_FILE = 100 * 1024 * 1024
 ITEM_TIMEOUT = 30 * 60
 DEFAULT_TITLE_PREFIX = "【东吴商社】"
 SETTINGS_PATH = Path(os.environ.get("APPDATA") or tempfile.gettempdir()) / "报告转公众号" / "settings.json"
+if sys.platform == "darwin":
+    SETTINGS_PATH = mac_platform.SETTINGS_PATH
 REPORT_TYPES = ("点评", "深度", "周报")
 AUTO_MODE = "auto"
 AUTO_TYPE = "自动"
 TITLE_TYPES = REPORT_TYPES + (AUTO_TYPE,)
 STEP_LINE = re.compile(r"^\[STEP (\d+)/(\d+)\]\s*(.*)$")
+INTERNAL_LINES = ("[stats] ", "[budget] ", "[pptpid] ", "[pptquit]")   # worker 给工作台的内部行，不进日志
 UPDATE_REPO = "wiwiwiwiwii/dwss-official-account"
 UPDATE_API = f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest"
 UPDATE_PAGE = f"https://github.com/{UPDATE_REPO}/releases/latest"
@@ -171,6 +185,8 @@ def save_settings(prefix, forecast_tables, title_options=None):
 
 
 def kill_process_tree(pid):
+    if sys.platform == "darwin":
+        return mac_platform.kill_process_tree(pid)
     subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True, creationflags=NO_WINDOW)
 
 
@@ -210,6 +226,8 @@ def reap_word_instance(marker_token):
     Word 冷启动可能晚于 kill 数秒到十几秒才挂出窗口，同步等待会拖住取消响应，
     所以放到守护线程里扫最多 60 秒。标记是该任务项独有的随机值且 worker 已死，
     命中的窗口必属本程序。"""
+    if sys.platform == "darwin":
+        return
     for _ in range(60):
         pid = find_word_pid(marker_token)
         if pid:
@@ -228,6 +246,98 @@ def kill_word_process(pid):
         subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True, creationflags=NO_WINDOW)
 
 
+def kill_powerpoint_process(pid):
+    """只结束 worker 上报（本程序拉起）、仍为 POWERPNT.EXE 且没有可见窗口的进程。
+
+    本程序的实例隐藏运行、文稿不开窗口；用户在这个实例里打开了自己的文稿，它就会出现 PowerPoint 主窗口——
+    此时一律不结束，宁可留下本程序那份只读、无窗口的文稿，也不丢用户未保存的编辑。
+    收尾辅助步骤：任何出错都吞掉，不得把一份已经转完或另有原因失败的报告改判。"""
+    try:
+        if powerpoint_alive(pid) and not process_has_visible_window(pid):
+            subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True, creationflags=NO_WINDOW)
+    except Exception:
+        pass
+
+
+def powerpoint_alive(pid):
+    probe = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
+                           capture_output=True, text=True, creationflags=NO_WINDOW)
+    return any(len(row) >= 2 and row[0].upper() == "POWERPNT.EXE" and row[1] == str(pid)
+               for row in csv.reader((probe.stdout or "").splitlines()))
+
+
+def process_has_visible_window(pid):
+    """该进程有没有可见的 PowerPoint 主窗口（PPTFrameClass）——有即用户在用；查不了时按「有」处理（不结束）。
+
+    只认主窗口：本程序隐藏实例弹出的对话框（如密码框）也可见，算进来会让卡住的实例永远不被收走。"""
+    from ctypes import wintypes
+
+    try:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        user32.IsWindowVisible.argtypes = [wintypes.HWND]
+        user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        user32.EnumWindows.argtypes = [callback_type, wintypes.LPARAM]
+        found, failed = [], []
+
+        def visit(hwnd, _):
+            try:
+                owner = wintypes.DWORD()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+                if owner.value != pid or not user32.IsWindowVisible(hwnd):
+                    return True
+                name = ctypes.create_unicode_buffer(64)
+                if not user32.GetClassNameW(hwnd, name, 64):
+                    failed.append(True)      # 本进程的可见窗口却读不出类名：按「查不了」处理
+                    return False
+                if name.value == "PPTFrameClass":
+                    found.append(hwnd)
+                    return False
+                return True
+            except Exception:
+                # 回调里的异常传不到外层：记下来按「查不了」处理
+                failed.append(True)
+                return False
+
+        completed = user32.EnumWindows(callback_type(visit), 0)
+        # EnumWindows 返回 0 有两种：回调主动停下（已记在 found / failed 里），或枚举本身失败——后者按「查不了」处理
+        return bool(found or failed or not completed)
+    except Exception:
+        return True
+
+
+def wait_powerpoint_exit(pid, cancelled, timeout=30.0):
+    """上一份 PPT 拉起的 PowerPoint 已收到 Quit、正在退出（worker 不等它）：下一份 .ppt/.pptx 启动前等它退出，
+    否则新 worker 会连上这个正在关闭的实例而失败。cancelled() 为真（用户取消）或它有了可见窗口（用户在用）即不再等；
+    超时仍在就按 kill_powerpoint_process 的条件结束它。返回是否已不必再等（取消时返回 False，记录留给下一份）。
+    辅助步骤：查询出错时不再等、照常开始下一份转换（最坏是新转换连上正在关闭的实例而失败，由那一份自己报错）。"""
+    deadline = time.monotonic() + timeout
+    try:
+        while time.monotonic() < deadline:
+            if cancelled():
+                return False
+            if not powerpoint_alive(pid) or process_has_visible_window(pid):
+                return True
+            time.sleep(0.25)
+    except Exception:
+        return True
+    kill_powerpoint_process(pid)
+    return True
+
+
+def worker_arguments(engine_root, source, output, metadata_path, job):
+    slides = source.suffix.lower() in SLIDE_SUFFIXES
+    args = ["--root", str(engine_root), "--source", str(source), "--output", str(output),
+            "--metadata", str(metadata_path), "--modes", "slides" if slides else ",".join(job["modes"])]
+    if not slides:
+        if job["toc"]:
+            args.append("--toc")
+        if job["forecast_tables"]:
+            args.append("--forecast-tables")
+    return args
+
+
 # 路径内允许空格（如 Program Files）和中文段（如 工具软件）。空格后紧跟中文一般视为正文开始，
 # 但其后同一词里还有路径分隔符（如 「2026 - 项目甲\报告.docx」）时仍属路径；
 # 宁可多脱敏掉路径后紧跟的英文词，也不能泄露含空格路径的后半段
@@ -235,10 +345,29 @@ _PATH_CHARS = r"(?:[^\s<>:\"|?*\r\n'，。;；]|[ ](?![一-鿿])|[ ](?=[^\s\\/]*
 PATH_RE = re.compile(r"(?:\\\\\?\\)?[A-Za-z]:[\\/]" + _PATH_CHARS + r"*|\\\\" + _PATH_CHARS + "+")
 # 堆栈与异常里带引号的路径整段脱敏（引号内可含任意空格与中文）
 QUOTED_PATH_RE = re.compile(r"(?P<q>[\"'])(?:\\\\\?\\)?(?:[A-Za-z]:[\\/]|\\\\)(?:(?!(?P=q))[^\r\n])*(?P=q)")
+if sys.platform == "darwin":
+    # Mac 路径：/Users/<账户>/…、外接盘 /Volumes/…、临时目录 /private/…、/var/…、/tmp/…
+    PATH_RE = re.compile(PATH_RE.pattern + r"|/(?:Users|Volumes|private|var|tmp)/" + _PATH_CHARS + "*")
+    QUOTED_PATH_RE = re.compile(r"(?P<q>[\"'])(?:(?:\\\\\?\\)?(?:[A-Za-z]:[\\/]|\\\\)|/(?:Users|Volumes|private|var|tmp)/)"
+                                r"(?:(?!(?P=q))[^\r\n])*(?P=q)")
 
 
 # 已知失败形态 → 结果页上的一句原因与做法（按日志与错误信息匹配，先中先用）
 FAILURE_HINTS = (
+    # PDF / PPT 管线的失败都由 slides.SlideError 带着固定措辞抛出，排在 Word 各条之前：PowerPoint 的 COM 错误文字里
+    # 也会出现「Invalid class string」或 RPC 断开的错误码，按 Word 的条目匹配会给出错误的原因
+    (re.compile(r"没有找到可用的 Microsoft PowerPoint"),
+     "没有找到可用的 Microsoft PowerPoint 桌面版。.ppt/.pptx 需要本机 PowerPoint；PDF 不需要。"),
+    (re.compile(r"PowerPoint 打不开这份文件"),
+     "PowerPoint 打不开这份文件：文件可能损坏、加了密码或格式不受支持。请在 PowerPoint 里打开确认后另存一份再转换。"),
+    (re.compile(r"PowerPoint 未能把这份文件另存为 PDF|PowerPoint 没有导出 PDF|PowerPoint 导出超过"),
+     "PowerPoint 没能导出 PDF：可能弹出了看不见的对话框，或被安全、清理类软件结束。请在 PowerPoint 里打开这份文件确认后重试。"),
+    (re.compile(r"不是有效的 PowerPoint 文件"),
+     "这份 .pptx 不是有效的 PowerPoint 文件：可能加了打开密码，也可能已损坏。请在 PowerPoint 里打开确认后另存一份不加密的文件再转换。"),
+    (re.compile(r"PPT 有打开密码"), "PPT 设有打开密码，请先另存一份不加密的文件再转换。"),
+    (re.compile(r"PDF 有打开密码"), "PDF 设有打开密码，请先另存一份不加密的 PDF 再转换。"),
+    (re.compile(r"PDF 无法打开"), "PDF 文件损坏或不是有效的 PDF，请重新导出后再转换。"),
+    (re.compile(r"页数超过"), "文件页数过多，不像 PPT 报告；请确认选对了文件。"),
     (re.compile(r"Word\.Application\.\w+|0x800706BA|0x800706BE|0x80010108|-2147023174|-2147023170|-2147417848|"
                 r"RPC 服务器不可用|远程过程调用失败|已与其客户端断开"),
      "Word 在转换途中退出或断开了连接。常见原因是内存加速、清理或安全类软件结束了后台的 Word；"
@@ -250,6 +379,12 @@ FAILURE_HINTS = (
     (re.compile(r"PermissionError|Permission denied|拒绝访问|被另一个程序使用|being used by another process"),
      "报告文件或临时目录被占用、无权访问。请关闭正在占用它的程序后重试。"),
 )
+if sys.platform == "darwin":
+    FAILURE_HINTS = (
+        (re.compile(r"macOS 未允许本程序控制 Microsoft PowerPoint"),
+         "macOS 未允许本程序控制 PowerPoint：请在「系统设置 → 隐私与安全性 → 自动化」里打开本程序下的 Microsoft PowerPoint 开关后重试。"),
+        (re.compile(r"缺少依赖包：pywin32"), mac_platform.WORD_UNSUPPORTED + "，请用 Windows 版转换 Word 报告。"),
+    ) + FAILURE_HINTS
 
 
 EARLY_QUIT_NOTE = "Word 已提前退出"
@@ -492,6 +627,11 @@ ETA_WORKLOAD = {
     "body": (-0.787, (('pages', 0.3647), ('charts', 0.3915), ('toc', 1.9005))),
     "weekly": (1.554, ()),
     "merge": (-3.413, (('pages', 0.2727), ('charts', 0.505))),
+    # PDF / PPT（v3.0.0）：tests/batch-v300 实跑 24 份训练报告拟合，本机秒数已按本机 Word 系数折回拟合机口径（fit_slides.py）
+    "slides_export": (0.9387, (('pages', 0.416),)),
+    "slides_open": (-3.8832, ()),
+    "slides_render": (-0.6076, (('pages', 0.812),)),
+    "slides_merge": (-2.9597, (('size_mb', 0.1196),)),
 }
 # 各步类型「实际 ÷ 模型」的残差分位点（按报告留一），列依次对应 ETA_LEVELS
 ETA_LEVELS = (0.5, 0.65, 0.8, 0.9, 0.95, 0.99)
@@ -504,12 +644,17 @@ ETA_RESIDUAL = {
     "body": (1.004, 1.053, 1.113, 1.174, 1.227, 1.334),
     "weekly": (1.0, 1.043, 1.096, 1.15, 1.196, 1.289),
     "merge": (0.983, 1.126, 1.324, 1.547, 1.759, 2.239),
+    "slides_export": (1.072, 1.114, 1.166, 1.219, 1.264, 1.353),
+    "slides_open": (1.0, 1.039, 1.088, 1.137, 1.179, 1.262),
+    "slides_render": (0.987, 1.041, 1.109, 1.178, 1.239, 1.362),
+    "slides_merge": (0.997, 1.038, 1.089, 1.14, 1.184, 1.271),
 }
 ETA_TIER_LEVELS = (0.5, 0.65, 0.8, 0.9, 0.95, 0.99)   # 当前步超时时依次取用的档（之后每档 ×ETA_TIER_GROWTH）
 ETA_HIGH_LEVEL = 0.95        # 范围上限：当前步取这一分位的档（主数字已到这一档时取下一档）
 ETA_FUTURE_HIGH_LEVEL = 0.8  # 范围上限：后续各步取这一分位
 ETA_ROLE_TYPE = {"forecast": "body"}    # 点评附三表多跑的那一遍就是正文管线
-ETA_CONVERT = frozenset(("summary", "summary_only", "body", "weekly", "merge"))   # 参与本机系数的步骤类型
+ETA_CONVERT = frozenset(("summary", "summary_only", "body", "weekly", "merge", "slides_render", "slides_merge"))   # 参与本机系数的步骤类型
+ETA_BUDGET_ROLES = {"slides_budget": "slides_render", "word_budget": "merge"}   # 体积控制新增的步骤 → 取用残差分位点的步骤类型
 # 进度条段内曲线 f(x)，x = 本段已耗时 ÷ 本段预估：拐点前线性（按时推进时进度≈耗时比例），拐点后先以
 # 一阶连续的指数软着陆到 MID，再以长尺度指数缓慢逼近 CAP（严重超时也持续可见地爬升，永不触顶）
 ETA_BAR_KNEE = 0.85
@@ -546,7 +691,7 @@ def eta_summary_extent(root):
 
 
 def eta_features(stats, toc=True):
-    """工作量模型的特征（docx_stats 的结果换算）；拿不到或取值异常返回 None（只显示已运行）。"""
+    """工作量模型的特征（docx_stats 或逐页统计）；拿不到或取值异常返回 None（只显示已运行）。"""
     if not isinstance(stats, dict):
         return None
 
@@ -559,6 +704,11 @@ def eta_features(stats, toc=True):
         return float(value)
 
     try:
+        if stats.get("kind") in ("ppt", "pdf"):
+            if any(type(stats.get(key)) is not int or stats[key] < (1 if key == "pages" else 0)
+                   for key in ("pages", "size")):
+                return None
+            return {"pages": number("pages", True), "size_mb": number("size", True) / 1e6, "toc": 0.0}
         size, media_bytes, chars = number("size", True), number("media_bytes", True), number("chars", True)
         return {"text_mb": max(0.0, size - media_bytes) / 1e6, "media": number("media_count"),
                 "media_mb": media_bytes / 1e6, "paragraphs": number("paragraphs"), "tables": number("tables"),
@@ -566,7 +716,7 @@ def eta_features(stats, toc=True):
                 "charts_local": number("charts_local"), "embeddings": number("embeddings"),
                 "summary_chars": number("summary_chars") / 100, "summary_control": number("summary_control"),
                 "toc": 1.0 if toc else 0.0, "toc_chars": chars / 1e4 if toc else 0.0}
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
 
 
@@ -574,6 +724,8 @@ def eta_roles(modes):
     """各段的步骤：段 0 = 任务开始→[STEP 1]（复制、启动 worker、识别），段 1 启动 Word，段 2 载入版式，
     之后每个模式一段（顺序同 convert_worker.MODES），点评附三表多一段正文管线，末段合并写出。"""
     modes = list(modes or [])
+    if modes in (["slides-ppt"], ["slides-pdf"]):
+        return ["pre", "slides_export" if modes == ["slides-ppt"] else "slides_open", "slides_render", "slides_merge"]
     summary = "summary" if "body" in modes else "summary_only"
     return (["pre", "word", "load"] + [summary if m == "summary" else m for m in ("summary", "body", "weekly") if m in modes]
             + (["forecast"] if "forecast" in modes else []) + ["merge"])
@@ -590,6 +742,7 @@ def eta_workload(role, features):
 
 def eta_quantile(role, level):
     """第 role 步类型「实际 ÷ 模型」的 level 分位点（level 须是 ETA_LEVELS 之一）。"""
+    role = ETA_BUDGET_ROLES.get(role, role)
     return ETA_RESIDUAL[ETA_ROLE_TYPE.get(role, role)][ETA_LEVELS.index(level)]
 
 
@@ -688,7 +841,7 @@ def eta_sub_extrapolate(sub, current, role, start):
     return (origin - start) + (moment - origin) / share, share
 
 
-def eta_estimate(k0, roles, works, arrivals, elapsed, sub=None):
+def eta_estimate(k0, roles, works, arrivals, elapsed, sub=None, rebase=True):
     """返回（预计总耗时 P50, 范围上限, 进度条原始值 0~1），都自任务开始计。
 
     已完成各步按实际耗时；本机系数 k 由已完成的转换步向起算系数 k₀ 收缩更新（启动类步骤不参与：
@@ -696,7 +849,9 @@ def eta_estimate(k0, roles, works, arrivals, elapsed, sub=None):
     步骤，按残差分位点分档（eta_tiers）；未开始各步按 k × W × P50。
     范围上限：当前步取 ETA_HIGH_LEVEL 分位的档（主数字已到这一档时取下一档），后续各步取 ETA_FUTURE_HIGH_LEVEL。
     进度条：各步水位按本报告起算时的各步预估（k₀ × W × P50）的累计占比，不随修正变化；
-    步内为水位 + 占比 × f(已耗时 ÷ 本步预估)，f 见 eta_bar_curve，封顶在 1 之下，完成由页面推到 100%。"""
+    步内为水位 + 占比 × f(已耗时 ÷ 本步预估)，f 见 eta_bar_curve，封顶在 1 之下，完成由页面推到 100%。
+    体积控制新增的步骤（ETA_BUDGET_ROLES）开始后，进度条从「已运行 ÷ 那一刻的预计总耗时」起算，余下部分按上述水位分配
+    给这一步及之后各步：回退那一刻与预计完成时间一致，之后照常不随修正变化（rebase=False 时不做这一步，供求那一刻的预计总耗时）。"""
     last = len(works) - 1
     arrivals = [a for a in arrivals if a <= elapsed][:last]
     bounds = [0.0] + arrivals
@@ -722,11 +877,14 @@ def eta_estimate(k0, roles, works, arrivals, elapsed, sub=None):
     total = max(start + tier + future, elapsed + ETA_TIER_MARGIN)
     high = max(start + high_tier + future_high, total)
     plan = [k0 * w * eta_quantile(r, 0.5) for r, w in zip(roles, works)]
-    whole = sum(plan)
-    level = sum(plan[:current]) / whole
+    origin = next((j for j in range(current, 0, -1) if rebase and roles[j] in ETA_BUDGET_ROLES), 0)
+    floor = (bounds[origin] / eta_estimate(k0, roles, works, arrivals[:origin], bounds[origin], rebase=False)[0]
+             if origin else 0.0)
+    rest = sum(plan[origin:])
+    level = sum(plan[origin:current]) / rest
     expected = median if extrapolated else base * eta_quantile(roles[current], 0.5)
-    climb = plan[current] / whole * eta_bar_curve(spent / expected)
-    return total, high, min(level + climb, 0.999)
+    climb = plan[current] / rest * eta_bar_curve(spent / expected)
+    return total, high, min(floor + (1 - floor) * (level + climb), 0.999)
 
 
 def eta_bar_curve(x):
@@ -745,14 +903,27 @@ def eta_job_plan(item, job_modes=None):
     自动模式下点评框架不出目录图（convert_worker.apply_detection 把目录开关限定在有正文的模式），
     「仅摘要」一步不计目录图（toc_chars 取 0）；指定点评模式含目录时才在这一步出目录图。toc 本身与其余各步
     同口径，代表拟合数据两批运行条件之差（见 ETA_WORKLOAD 的注释），照常取任务的目录开关。"""
-    modes = item.get("detected_modes") or ([m for m in job_modes or [] if m != AUTO_MODE] or None)
+    suffix = Path(item.get("name", "")).suffix.lower()
+    fallback = ["slides-pdf" if suffix == ".pdf" else "slides-ppt"] if suffix in SLIDE_SUFFIXES else None
+    modes = item.get("detected_modes") or fallback or ([m for m in job_modes or [] if m != AUTO_MODE] or None)
     features = eta_features(item.get("stats"), item.get("toc", True))
     if not modes or features is None:
         return None
     roles = eta_roles(modes)
     no_toc = dict(features, toc_chars=0.0)
     auto = AUTO_MODE in (job_modes or ())
-    return roles, [eta_workload(role, no_toc if auto and role == "summary_only" else features) for role in roles]
+    works = [eta_workload(role, no_toc if auto and role == "summary_only" else features) for role in roles]
+    for step, budget in sorted((item.get("budget_steps") or {}).items()):
+        if budget["kind"] == "slides":
+            role = "slides_budget"
+            work = eta_workload("slides_render", features) * budget["ratio"]
+        else:
+            role = "word_budget"
+            # 实测（合成超限样本，128 张候选重压 104 张）每张候选约 0.03 拟合机秒；PSNR 判定与编码都在内存里
+            work = 0.03 * budget["candidates"]
+        roles.insert(step, role)
+        works.insert(step, max(0.01, work))
+    return roles, works
 
 
 def safe_item_eta(item, now, store, job_modes=None):
@@ -809,6 +980,8 @@ def eta_stream_path():
     """打包版：当前 EXE 的备用数据流；源码运行返回 None（绝不写 python.exe 的数据流）。"""
     if not getattr(sys, "frozen", False):
         return None
+    if sys.platform == "darwin":
+        return mac_platform.eta_path()
     return sys.executable + ":" + ETA_STREAM
 
 
@@ -914,9 +1087,14 @@ class Workbench:
         self.dependencies = []
         self.dep_time = 0
         self.closing = False
+        self.embedded = False
+        self.close_window = None
+        self.window_failure = None   # 内置窗口没用上、退回默认浏览器的原因（api/status 下发，供排查）
+        self.reapers = []            # Word 收割线程：退出前等它们扫完（关窗取消时 Word 可能还没挂出窗口）
         self.server = None
         self.update = None      # 后台查到的新版本；查不到或已是最新时保持 None
         self.eta_store = None   # 最近几次的本机性能系数（打包版存于 EXE 的备用数据流），首次用到时载入
+        self.exiting_powerpoint = None   # 上一份 PPT 拉起、已发出退出的 PowerPoint 进程号（跨任务保留）
 
     def check_dependencies(self):
         with self.lock:
@@ -931,16 +1109,29 @@ class Workbench:
             except Exception as exc:
                 ok, detail = False, str(exc)
             rows.append({"name": name, "ok": ok, "detail": detail, "installable": not bundled})
-        try:
-            import winreg
-            with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, r"Word.Application\CLSID"):
-                pass
-            word_ok = True
-        except OSError:
-            word_ok = False
-        rows.append({"name": "Microsoft Word 桌面版", "ok": word_ok,
-                     "detail": "已注册，转换时验证可用性" if word_ok else "请安装并激活桌面版 Word，WPS 不能替代此引擎",
-                     "installable": False})
+        if sys.platform == "darwin":
+            rows += mac_platform.office_rows()
+        else:
+            try:
+                import winreg
+                with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, r"Word.Application\CLSID"):
+                    pass
+                word_ok = True
+            except OSError:
+                word_ok = False
+            # Office 两项按文件格式各自必需（needed_for）：缺 Word 时 PDF / PPT 照常可转，页面按批里的文件格式决定能否提交
+            rows.append({"name": "Microsoft Word 桌面版", "ok": word_ok, "optional": True, "needed_for": "word",
+                         "detail": "已注册，转换时验证可用性" if word_ok else "请安装并激活桌面版 Word，WPS 不能替代此引擎",
+                         "installable": False})
+            try:
+                with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, r"PowerPoint.Application\CLSID"):
+                    pass
+                powerpoint_ok = True
+            except OSError:
+                powerpoint_ok = False
+            rows.append({"name": "Microsoft PowerPoint 桌面版", "ok": powerpoint_ok, "optional": True, "needed_for": "ppt",
+                         "detail": "已注册，转换时验证可用性" if powerpoint_ok else "仅 .ppt/.pptx 需要；Word 与 PDF 不受影响",
+                         "installable": False})
         try:
             import converter
             for mode in ("summary", "body", "weekly"):
@@ -952,8 +1143,8 @@ class Workbench:
             core_ok, core_detail = False, str(exc)
         rows.append({"name": "转换核心与版式", "ok": core_ok, "detail": core_detail, "installable": False})
         if bundled:
-            # 打包版对用户唯一有信息量的是 Word 前置；内置项只在异常（包损坏）时才显示
-            rows = [r for r in rows if r["name"] == "Microsoft Word 桌面版" or not r["ok"]]
+            # 打包版只显示 Office 前置；内置项只在异常（包损坏）时才显示
+            rows = [r for r in rows if r["name"] in ("Microsoft Word 桌面版", "Microsoft PowerPoint 桌面版") or not r["ok"]]
         with self.lock:
             self.dependencies, self.dep_time = rows, time.monotonic()
         return rows
@@ -1017,12 +1208,13 @@ class Workbench:
         if not isinstance(modes, list) or not modes:
             raise ValueError("请选择有效转换模式。")
         auto = modes == [AUTO_MODE]
-        if not auto:
+        slides = modes == ["slides"]
+        if not auto and not slides:
             if any(m not in ("summary", "body", "weekly") for m in modes):
                 raise ValueError("请选择有效转换模式。")
             if "body" in modes and "weekly" in modes:
                 raise ValueError("深度正文与周报不能同时选择。")
-        report_type = request.get("report_type", AUTO_TYPE if auto else "周报" if "weekly" in modes else "深度" if "body" in modes else "点评")
+        report_type = request.get("report_type", AUTO_TYPE if auto or slides else "周报" if "weekly" in modes else "深度" if "body" in modes else "点评")
         title_type = request.get("title_type", report_type)
         title_prefix = request.get("title_prefix", DEFAULT_TITLE_PREFIX)
         if not single_line(title_prefix) or len(title_prefix) > 100:
@@ -1043,11 +1235,11 @@ class Workbench:
                          "type_sep": request.get("title_type_sep", "：")}
         if report_type not in TITLE_TYPES or title_type not in TITLE_TYPES:
             raise ValueError("请选择自动、点评、深度或周报标题样式。")
-        if title_type == AUTO_TYPE and not auto:
+        if title_type == AUTO_TYPE and not auto and not slides:
             title_type = "周报" if "weekly" in modes else "深度" if "body" in modes else "点评"
         inputs = request.get("inputs")
         if not isinstance(inputs, list) or not 1 <= len(inputs) <= 30:
-            raise ValueError("每批请选择 1 至 30 个 Word 文件。")
+            raise ValueError("每批请选择 1 至 30 个 Word、PDF 或 PPT 文件。")
         items = []
         for entry in inputs:
             if not isinstance(entry, dict):
@@ -1056,20 +1248,24 @@ class Workbench:
                 upload = self.uploads.get(entry["upload"])
                 if not upload:
                     raise ValueError("上传已过期，请重新添加文件。")
+                if Path(upload["name"]).suffix.lower() not in SOURCE_SUFFIXES or upload["name"].startswith("~$"):
+                    raise ValueError("仅支持 .doc / .docx / .pdf / .ppt / .pptx 文件。")
                 items.append({"name": upload["name"], "state": "queued", "upload": entry["upload"], "content": upload["content"]})
             else:
                 raw = entry.get("path", "")
                 if not isinstance(raw, str):
                     raise ValueError("路径必须是文字。")
                 path = Path(raw.strip().strip('"'))
-                if not path.is_absolute() or path.suffix.lower() not in (".doc", ".docx"):
-                    raise ValueError("找不到 Word 文件，请检查完整路径：" + str(path))
+                if not path.is_absolute() or path.suffix.lower() not in SOURCE_SUFFIXES or path.name.startswith("~$"):
+                    raise ValueError("找不到 Word、PDF 或 PPT 文件，请检查完整路径：" + str(path))
                 path = accessible_path(path)
                 if not path.is_file():
-                    raise ValueError("找不到 Word 文件，请检查完整路径：" + str(path))
+                    raise ValueError("找不到 Word、PDF 或 PPT 文件，请检查完整路径：" + str(path))
                 if path.stat().st_size > MAX_FILE:
                     raise ValueError("单个文件不能超过 100 MB：" + path.name)
                 items.append({"name": path.name, "path": str(path), "state": "queued"})
+            if slides and Path(items[-1]["name"]).suffix.lower() not in SLIDE_SUFFIXES:
+                raise ValueError("PPT 模式只处理 PDF / PPT 文件：" + items[-1]["name"])
         if not self.operation.acquire(blocking=False):
             raise ValueError("正在转换或安装依赖，请等待完成。")
         job_id = secrets.token_hex(12)
@@ -1083,8 +1279,9 @@ class Workbench:
                 self.jobs[job_id] = job
                 self.last_job = job_id
             threading.Thread(target=self.run_job, args=(job,), daemon=True).start()
-            # 任务确实开跑才记住设置：被拒绝或失败的提交不覆盖既有设置
-            save_settings(title_prefix.strip(), job["forecast_tables"], title_options)
+            # 任务确实开跑才记住设置：被拒绝或失败的提交不覆盖既有设置。PPT 入口没有三表开关，沿用已记住的值，
+            # 否则用一次 PPT 入口就会把 Word 报告记住的「输出文末盈利预测三表」改成关闭
+            save_settings(title_prefix.strip(), load_forecast_tables() if slides else job["forecast_tables"], title_options)
             return job_id
         except Exception:
             with self.lock:
@@ -1139,12 +1336,17 @@ class Workbench:
                         metadata_path = temp / "metadata.json"
                         log_path = temp / "worker.log"
                         prefix = [sys.executable, "--worker", "--log", str(log_path)] if getattr(sys, "frozen", False) else [python_exe(), "-B", str(HERE / "convert_worker.py")]
-                        args = prefix + ["--root", str(self.engine_root),
-                                "--source", str(source), "--output", str(output), "--metadata", str(metadata_path), "--modes", ",".join(job["modes"])]
-                        if job["toc"]:
-                            args.append("--toc")
-                        if job["forecast_tables"]:
-                            args.append("--forecast-tables")
+                        args = prefix + worker_arguments(self.engine_root, source, output, metadata_path, job)
+                        if self.exiting_powerpoint and source.suffix.lower() in (".ppt", ".pptx"):
+                            # 写进这一项的实时日志：结果页在第一个 [STEP] 之前只显示日志，等待最长 30 秒不至于像卡住
+                            self.record_lines(item, ["等待上一份的 PowerPoint 退出…"])
+                            # 取消时不清记录：实例仍在退出，紧接着重新提交的 PPT 还要等它
+                            if wait_powerpoint_exit(self.exiting_powerpoint, lambda: bool(job.get("cancel"))):
+                                self.exiting_powerpoint = None
+                            with self.lock:
+                                if job.get("cancel"):
+                                    item.update(state="cancelled")
+                                    continue
                         marker = secrets.token_hex(8)
                         with log_path.open("w", encoding="utf-8") as log:
                             process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT,
@@ -1157,9 +1359,8 @@ class Workbench:
                                 item["stats"] = stats
                             stop_reason = self.follow_log(job, item, log_path, process, marker)
                         finished_at = time.time()
-                        # 步内进度行（[SUB]）只供 ETA，不进结果页的日志与报错
-                        log_text = "".join(line for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines(True)
-                                           if not ETA_SUB_LINE.match(line))
+                        self.settle_powerpoint(item, clean_exit=not stop_reason and not process.returncode)
+                        log_text = self.worker_log_text(item, log_path)
                         with self.lock:
                             item["exit_code"] = process.returncode
                         if stop_reason == "cancel":
@@ -1176,8 +1377,10 @@ class Workbench:
                         if stop_reason == "timeout":
                             raise RuntimeError(f"转换超过 {ITEM_TIMEOUT // 60} 分钟仍未完成，已自动停止。请检查报告内容后重试。")
                         if process.returncode or not output.is_file():
+                            if not process.returncode and item.get("ppt_pid"):
+                                kill_powerpoint_process(item["ppt_pid"])
                             # worker 异常结束时 Word 可能没走到 Quit：按标记收割本实例
-                            threading.Thread(target=reap_word_instance, args=(marker,), daemon=True).start()
+                            self.start_reaper(marker, item)
                             # 日志已逐行进了结果页，这里只留退出码与最后一行（通常是异常类型与信息），不再重复整段日志
                             last = next((line.strip() for line in reversed(log_text.splitlines()) if line.strip()), "")
                             raise RuntimeError(f"转换进程退出码 {process.returncode}。" + (f"\n{last}" if last else "转换没有生成结果。"))
@@ -1206,6 +1409,7 @@ class Workbench:
                                               type_sep=options.get("type_sep", "："))
                         item.update(state="done", html=html, title=title, main_title=main_title, subtitle=subtitle, title_type=title_type,
                                     self_check=metadata.get("self_check", ""), self_check_hint=metadata.get("self_check_hint", ""),
+                                    html_bytes=metadata.get("html_bytes"),
                                     forecast_stripped=bool(metadata.get("forecast_stripped")),
                                     forecast_appended=bool(metadata.get("forecast_appended")),
                                     url="result/" + job["id"] + "/" + str(job["items"].index(item)))
@@ -1229,6 +1433,25 @@ class Workbench:
             with self.lock:
                 job["state"] = "done"
                 job["expires"] = time.monotonic() + 7200
+
+    def worker_log_text(self, item, log_path):
+        """worker 的完整日志，去掉内部行与步内进度行（[SUB] 只供 ETA），不进结果页的告警与报错。
+        日志只供告警与报错：重读不了就用转换中已逐行收进结果页的那份，成品照常收取。"""
+        try:
+            return "".join(line for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines(True)
+                           if not line.startswith(INTERNAL_LINES) if not ETA_SUB_LINE.match(line))
+        except OSError:
+            with self.lock:
+                return "\n".join(item.get("log", []))
+
+    def settle_powerpoint(self, item, clean_exit):
+        """worker 结束后处理它上报的、本程序拉起的 PowerPoint：已发出退出的记下来，下一份 .ppt/.pptx 先等它退出；
+        正常结束却没发出退出（文稿卡在关闭上、带着 PDF 继续了，或 Quit 出错）的按 kill_powerpoint_process 的条件收走，
+        免得下一份 PPT 连上这个卡住的实例。异常结束与取消由 follow_log 收走。"""
+        if item.get("ppt_pid") and item.get("ppt_quit"):
+            self.exiting_powerpoint = item["ppt_pid"]
+        elif item.get("ppt_pid") and clean_exit:
+            kill_powerpoint_process(item["ppt_pid"])
 
     def eta_memory(self):
         with self.lock:
@@ -1265,7 +1488,9 @@ class Workbench:
                     # 步内进度：不进日志，只记到 item 供 ETA（到达时刻同样取服务端时钟）
                     eta_record_sub(item, sub, time.time())
                     continue
-                log.append(line)
+                if not line.startswith(INTERNAL_LINES):
+                    # 预估特征与 PowerPoint 进程号只供工作台内部使用，不进结果页日志与错误报告
+                    log.append(line)
                 step = STEP_LINE.match(line)
                 if step:
                     item["progress"] = {"step": int(step.group(1)), "total": int(step.group(2)), "text": step.group(3)}
@@ -1274,6 +1499,39 @@ class Workbench:
                     del item["step_times"][:-32]
                 elif line.startswith("[modes] "):
                     item["detected_modes"] = line[len("[modes] "):].split(",")
+                elif line.startswith("[budget] "):
+                    try:
+                        budget = json.loads(line[len("[budget] "):])
+                        if not isinstance(budget, dict) or type(budget.get("step")) is not int or budget["step"] < 1:
+                            continue
+                        if budget.get("kind") == "slides":
+                            ratio = budget.get("ratio")
+                            if type(ratio) not in (int, float) or not math.isfinite(ratio) or not 0 < ratio <= 1:
+                                continue
+                            value = {"kind": "slides", "ratio": ratio}
+                        elif budget.get("kind") == "word":
+                            count = budget.get("candidates")
+                            if type(count) is not int or count < 0:
+                                continue
+                            value = {"kind": "word", "candidates": count}
+                        else:
+                            continue
+                        item.setdefault("budget_steps", {})[budget["step"]] = value
+                    except (ValueError, RecursionError):
+                        pass
+                elif line.startswith("[stats] ") and Path(item.get("name", "")).suffix.lower() in SLIDE_SUFFIXES:
+                    try:
+                        stats = json.loads(line[len("[stats] "):])
+                        if isinstance(stats, dict) and stats.get("kind") in ("ppt", "pdf") and eta_features(stats) is not None:
+                            item["stats"] = {key: stats[key] for key in ("kind", "pages", "size")}
+                    except (ValueError, RecursionError):
+                        pass
+                elif line.startswith("[pptpid] ") and Path(item.get("name", "")).suffix.lower() in (".ppt", ".pptx"):
+                    pid = line[len("[pptpid] "):].strip()
+                    if re.fullmatch(r"[0-9]{1,10}", pid) and int(pid) > 0:
+                        item["ppt_pid"] = int(pid)
+                elif line.strip() == "[pptquit]":
+                    item["ppt_quit"] = True
             del log[:-200]
 
     def follow_log(self, job, item, log_path, process, marker):
@@ -1297,7 +1555,7 @@ class Workbench:
                         kill_process_tree(process.pid)
                         # Word 由 DCOM 拉起，不在 worker 进程树内：交给后台收割线程
                         # 按窗口标题定位单杀（见 reap_word_instance），不阻塞取消响应
-                        threading.Thread(target=reap_word_instance, args=(marker,), daemon=True).start()
+                        self.start_reaper(marker, item)
                 chunk = reader.read()
                 if chunk:
                     pending += chunk
@@ -1314,7 +1572,17 @@ class Workbench:
                     time.sleep(0.2)
         if pending.strip():
             self.record_lines(item, [pending])
+        if (stop_reason or process.returncode) and item.get("ppt_pid"):
+            kill_powerpoint_process(item["ppt_pid"])
         return stop_reason
+
+    def start_reaper(self, marker, item):
+        thread = threading.Thread(target=reap_word_instance, args=(marker,), daemon=True)
+        if Path(item["name"]).suffix.lower() not in SLIDE_SUFFIXES:
+            # 只有 Word 报告会拉起 Word：PDF/PPT 不必在退出前等它扫满
+            with self.lock:
+                self.reapers = [t for t in self.reapers if t.is_alive()] + [thread]
+        thread.start()
 
     def maintain(self):
         while True:
@@ -1335,11 +1603,11 @@ class Workbench:
                 alive_results = any(job["viewers"] and now < job["expires"] for job in self.jobs.values())
                 # 宽限 90 秒：够 F5 刷新和 EXE 冷启动开浏览器；信标丢失时由上面的
                 # 600 秒客户端心跳超时兜底（最坏退回旧行为）
-                should_stop = not self.operation.locked() and not self.clients and not alive_results and now - self.last_activity > 90
+                should_stop = not self.embedded and not self.operation.locked() and not self.clients and not alive_results and now - self.last_activity > 90
             if should_stop and self.operation.acquire(blocking=False):
                 with self.lock:
                     now = time.monotonic()
-                    still_idle = (not self.clients
+                    still_idle = (not self.embedded and not self.clients
                                   and not any(job["viewers"] and now < job["expires"] for job in self.jobs.values())
                                   and now - self.last_activity > 90)
                     if still_idle:
@@ -1430,7 +1698,8 @@ class Handler(BaseHTTPRequestHandler):
                 with self.app.lock:
                     last = self.app.jobs.get(self.app.last_job)
                     payload = {"dependencies": dependencies, "busy": self.app.operation.locked(), "install": dict(self.app.install),
-                               "last_job": {"id": last["id"], "state": last["state"]} if last else None}
+                               "last_job": {"id": last["id"], "state": last["state"]} if last else None,
+                               "window_failure": self.app.window_failure}
                 self.send(200, payload)
             elif route.startswith("api/jobs/"):
                 try:
@@ -1501,8 +1770,8 @@ class Handler(BaseHTTPRequestHandler):
             route = self.route()
             if route == "api/upload":
                 name = unquote(self.headers.get("X-Filename", ""))
-                if not name or Path(name).name != name or "/" in name or "\\" in name or Path(name).suffix.lower() not in (".doc", ".docx"):
-                    raise ValueError("仅支持 .docx / .doc 文件。")
+                if not name or Path(name).name != name or "/" in name or "\\" in name or name.startswith("~$") or Path(name).suffix.lower() not in SOURCE_SUFFIXES:
+                    raise ValueError("仅支持 .doc / .docx / .pdf / .ppt / .pptx 文件。")
                 content = self.body(MAX_FILE)
                 if not content:
                     raise ValueError("文件为空。")
@@ -1594,6 +1863,11 @@ class Handler(BaseHTTPRequestHandler):
                         self.app.closing = False
                     self.app.operation.release()
                     raise
+                if self.app.close_window:
+                    try:
+                        self.app.close_window()
+                    except Exception:
+                        pass
                 self.send(200, {})
             else:
                 self.send(404, {"error": "接口不存在。"})
@@ -1606,7 +1880,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def dropped_sources(paths):
-    """拖到 EXE 上的文件参数：只收现存、不超限的 .doc/.docx，返回（有效路径, 提示信息）。
+    """拖到 EXE 上的文件参数：只收现存、不超限的 Word、PDF 或 PPT，返回（有效路径, 提示信息）。
 
     超限文件在这里就剔除：留到 create_job 会因单份校验失败而使整批不成立，
     连同批的合法报告一起转不了。"""
@@ -1617,13 +1891,13 @@ def dropped_sources(paths):
             oversize = path.is_file() and path.stat().st_size > MAX_FILE
         except OSError:
             oversize = False
-        if path.is_file() and path.suffix.lower() in (".doc", ".docx") and not path.name.startswith("~$") and not oversize:
+        if path.is_file() and path.suffix.lower() in SOURCE_SUFFIXES and not path.name.startswith("~$") and not oversize:
             valid.append(path)
         else:
             rejected.append(path.name or str(path))
     notice = ""
     if rejected:
-        notice = "以下文件未加入转换（仅支持现存的 .doc/.docx，单份不超过 100 MB）：\n" + "\n".join(rejected[:10])
+        notice = "以下文件未加入转换（仅支持现存的 .doc/.docx/.pdf/.ppt/.pptx，单份不超过 100 MB）：\n" + "\n".join(rejected[:10])
     if len(valid) > 30:
         notice = (notice + "\n\n" if notice else "") + "一次最多转换 30 份，超出部分已忽略。"
         valid = valid[:30]
@@ -1633,22 +1907,25 @@ def dropped_sources(paths):
 def main():
     exe = Path(sys.argv[0]).name
     parser = maintenance.ConsoleArgumentParser(
-        description=f"Word-to-WeChat report workbench {APP_VERSION}. Converts Soochow-template Word reports "
+        description=f"Word/PPT-to-WeChat report workbench {APP_VERSION}. Converts Soochow-template Word, PDF or PPT reports "
                     "into HTML for the WeChat Official Account editor. Without arguments it starts the local "
-                    "workbench and opens the browser.",
+                    "workbench and opens its built-in window (the default browser if WebView2 is unavailable).",
         epilog=f"Maintenance: {exe} --export-maintenance <empty dir> writes this version's source code and "
                "maintenance docs; start with MAINTAINING.md.")
     parser.add_argument("-V", "--version", action="version", version=f"WordToWeChat {APP_VERSION}")
     parser.add_argument("--export-maintenance", type=Path, metavar="DIR",
                         help="export source code, MAINTAINING.md and the WeChat layout checklist to DIR, then exit")
     parser.add_argument("--engine-root", type=Path, help="directory holding configs/ (default: built-in)")
-    parser.add_argument("--no-browser", action="store_true", help="start the server without opening a browser")
+    ui = parser.add_mutually_exclusive_group()
+    ui.add_argument("--no-browser", action="store_true", help="start the server without opening any window or browser")
+    ui.add_argument("--browser", action="store_true", help="open the default browser instead of the built-in window")
+    parser.add_argument("--remote-debugging-port", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--port", type=int, default=0, help="local port (default: random)")
     parser.add_argument("--ready-file", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--no-update-check", action="store_true",
                         help="skip the one-time GitHub release check at startup")
     parser.add_argument("sources", nargs="*", type=Path,
-                        help="Word reports to convert right away in auto mode (same as dropping them on the EXE)")
+                        help="Word, PDF or PPT reports (.doc/.docx/.pdf/.ppt/.pptx) to convert right away in auto mode (same as dropping them on the EXE)")
     args = parser.parse_args()
     if args.export_maintenance:
         written = maintenance.export_maintenance(args.export_maintenance)
@@ -1697,12 +1974,73 @@ def main():
     # 拖入提示弹窗可能阻塞很久：maintain 须在其后启动并从此刻重新计空闲，否则 90 秒宽限先关掉服务
     app.last_activity = time.monotonic()
     threading.Thread(target=app.maintain, daemon=True).start()
-    if not args.no_browser:
+    server_thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.5}, daemon=True)
+    browser_opened = False
+    browser_lock = threading.Lock()
+
+    def exit_after_server():
+        server_thread.join()
+        time.sleep(5)
+        os._exit(0)
+
+    def open_browser():
+        nonlocal browser_opened
+        with browser_lock:
+            if browser_opened:
+                return
+            browser_opened = True
+            app.embedded = False
+            app.last_activity = time.monotonic()
         webbrowser.open_new(open_url)
+        threading.Thread(target=exit_after_server, daemon=True).start()
+
     try:
-        server.serve_forever(poll_interval=0.5)
+        server_thread.start()
+        if not args.no_browser:
+            if args.browser:
+                open_browser()
+            else:
+                from window import run_window, webview2_available
+
+                if webview2_available():
+                    app.embedded = True
+                    if run_window(open_url, app, fallback=open_browser,
+                                  remote_debugging_port=args.remote_debugging_port):
+                        app.closing = True
+                        server.shutdown()
+                    else:
+                        open_browser()
+                else:
+                    if sys.platform == "win32":
+                        app.window_failure = "本机缺 WebView2 Runtime、.NET Framework 4.6.2 或 pywebview"
+                    if sys.platform == "win32" and not getattr(sys, "frozen", False) and sys.stderr:
+                        try:
+                            missing_webview = importlib.util.find_spec("webview") is None
+                        except (ImportError, ValueError):
+                            missing_webview = True
+                        if missing_webview:
+                            print("未安装 pywebview，使用系统默认浏览器打开工作台。", file=sys.stderr)
+                    open_browser()
+        while server_thread.is_alive():
+            server_thread.join(timeout=0.5)
+    except KeyboardInterrupt:
+        app.closing = True
     finally:
+        if server_thread.is_alive():
+            server.shutdown()
+            server_thread.join(timeout=3)
         server.server_close()
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            with app.lock:
+                cancelling = any(job.get("cancel") and job["state"] != "done" for job in app.jobs.values())
+            if not cancelling:
+                break
+            time.sleep(0.1)
+        # 取消时 Word 冷启动可能晚于 worker 被杀才挂出窗口：给收割线程留到用户关窗后的退出期限之内
+        reap_deadline = time.monotonic() + 5
+        for thread in list(app.reapers):
+            thread.join(timeout=max(0.0, reap_deadline - time.monotonic()))
         app.jobs.clear()
         app.uploads.clear()
         if args.ready_file:

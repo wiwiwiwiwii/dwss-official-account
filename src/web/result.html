@@ -12,6 +12,7 @@ header{width:100%;max-width:1040px;margin:0 auto;padding:30px 24px 25px;border-b
 .brand small.tagline{font-size:12px;letter-spacing:.6px;margin-top:3px}.brand strong{font-size:17px;letter-spacing:.5px}
 button{font:inherit;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:9px 16px;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease}button.primary{background:var(--green);border-color:var(--green);color:white}button:disabled{opacity:.48;cursor:not-allowed}button:hover:not(:disabled){background:#f4f8f3;border-color:#89a893;box-shadow:0 2px 5px #203c350d}button.primary:hover:not(:disabled){background:#1b513f;border-color:#1b513f}button:focus-visible,#report-title:focus-visible{outline:3px solid #b3c8a5;outline-offset:3px}button.quiet{background:transparent}
 #error-actions:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px;font-size:13px}#error-report{color:var(--green);text-decoration:underline;text-underline-offset:3px}#error-actions .hint{color:var(--muted)}#copy-report{padding:5px 12px;font-size:13px}
+#size-note{padding:7px 20px;border-bottom:1px solid var(--line);color:var(--ink);background:#eef1ec;font-size:12.5px;line-height:1.7;text-align:center;overflow-wrap:anywhere}
 main{width:100%;max-width:1040px;margin:0 auto;padding:24px;flex:1;display:flex;flex-direction:column;min-width:0}#files{display:flex;gap:8px;overflow-x:auto;padding:0 0 16px}#files[hidden]{display:none}#files button{flex:0 0 auto;max-width:280px;display:flex;align-items:center;gap:9px;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.6;font-size:13px}#files button.active{background:#f0f6ee;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}#files button.active:hover:not(:disabled){background:#e5f0e1}
 #files button.running{border-color:var(--green)}#files button.pending{background:#f3f5f2;border-color:#e4e9e3;color:#9aa79c}#files button.pending:hover:not(:disabled){background:#eef1ec}
 #files .st{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;line-height:1}#files .st.done{background:var(--green);color:#fff}#files .st.pending{border:2px solid #b3bdb6}#files .st.failed{background:#b2433a;color:#fff;font-weight:700}#files .st.cancelled{border:2px solid #b3bdb6;color:#9aa79c;font-weight:700}
@@ -38,12 +39,13 @@ if(ok)return;var box=document.getElementById("legacy-browser");
 box.innerHTML="当前浏览器版本过旧或处于兼容模式，工作台无法运行。请切换到极速模式，或用 Microsoft Edge、Chrome、Firefox 打开这个地址（若已打不开，请重新运行程序）：<br><b></b>";
 box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.href));box.style.display="block";})();
 </script>
-<header><div class="brand"><div class="mark" aria-hidden="true">文</div><div><strong>报告转公众号</strong> <span id="version" style="display:inline-block;margin-left:6px;font-size:11px;color:var(--muted);white-space:nowrap">{{APP_VERSION}}</span><a id="update" class="hidden" target="_blank" rel="noopener noreferrer" style="display:none;margin-left:6px;padding:1px 7px;border:1px solid var(--green);border-radius:9px;font-size:11px;color:var(--green);text-decoration:none;white-space:nowrap"></a><small class="tagline">东吴研报模板 · Word 一键转公众号</small></div></div><div><div class="tools"><button id="home" class="quiet">返回主页</button><button id="cancel-job" hidden>取消转换</button><button id="copy-title" disabled>复制标题</button><button class="primary" id="copy" disabled>复制正文</button></div><div id="copy-status" role="status"></div></div></header>
+<header><div class="brand"><div class="mark" aria-hidden="true">文</div><div><strong>报告转公众号</strong> <span id="version" style="display:inline-block;margin-left:6px;font-size:11px;color:var(--muted);white-space:nowrap">{{APP_VERSION}}</span><a id="update" class="hidden" target="_blank" rel="noopener noreferrer" style="display:none;margin-left:6px;padding:1px 7px;border:1px solid var(--green);border-radius:9px;font-size:11px;color:var(--green);text-decoration:none;white-space:nowrap"></a><small class="tagline">东吴研报模板 · Word / PPT 一键转公众号</small></div></div><div><div class="tools"><button id="home" class="quiet">返回主页</button><button id="cancel-job" hidden>取消转换</button><button id="copy-title" disabled>复制标题</button><button class="primary" id="copy" disabled>复制正文</button></div><div id="copy-status" role="status"></div></div></header>
 <main><h1 class="page-title">公众号内容预览</h1><nav id="files" aria-label="切换报告" hidden></nav><section class="preview"><div id="title-status" role="status"><span class="spinner" id="spinner" aria-hidden="true"></span><span id="title-status-text">格式转换中</span></div><textarea id="report-title" rows="1" aria-label="报告标题" placeholder="未识别标题，可在此输入" hidden disabled></textarea><div class="canvas"><div id="message" role="status" hidden></div><div id="eta-bar" role="progressbar" aria-label="转换进度" aria-valuemin="0" aria-valuemax="100" hidden><div class="fill"></div></div><pre id="console" role="log" aria-label="转换运行状态"></pre><iframe id="preview" title="公众号正文" sandbox="allow-same-origin" hidden></iframe></div><div id="error-actions" hidden><button id="copy-report" class="small">复制错误报告</button><a id="error-report" target="_blank" rel="noopener">查看错误报告</a><span class="hint">已脱敏，不含报告内容，可直接发给开发者</span></div></section></main>
 <footer class="program-credit"><span>Programmed by</span> <span class="author">阳靖</span> <span>with Opus 5.5</span></footer>
 <script>
 const job='__JOB__', viewer=typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Math.random().toString(36).slice(2), frame=document.querySelector('#preview');
 const status=document.querySelector('#message'), copyStatus=document.querySelector('#copy-status');
+const sizeStatus=document.createElement('div');sizeStatus.id='size-note';sizeStatus.hidden=true;status.after(sizeStatus);
 const consoleBox=document.querySelector('#console'), copyButton=document.querySelector('#copy');
 const titleStatus=document.querySelector('#title-status'), titleStatusText=document.querySelector('#title-status-text'), spinner=document.querySelector('#spinner');
 const stateWords={queued:'排队中',running:'格式转换中',error:'转换失败',cancelled:'已取消'};
@@ -52,7 +54,7 @@ const titleDrafts=new Map(), titleInput=document.querySelector('#report-title'),
 function sizeTitle(){titleInput.style.height='auto';titleInput.style.height=(titleInput.scrollHeight+2)+'px';}
 new ResizeObserver(sizeTitle).observe(document.querySelector('.preview'));
 titleInput.addEventListener('input',()=>{titleDrafts.set(selected,titleInput.value);titleButton.disabled=!titleInput.value.trim();sizeTitle();});
-titleButton.onclick=async()=>{const title=titleInput.value.trim();try{await navigator.clipboard.writeText(title);copyStatus.textContent='标题已复制为纯文本。';}catch(error){if(legacyCopy({'text/plain':title}))copyStatus.textContent='标题已复制为纯文本。';else{titleInput.focus();titleInput.select();copyStatus.textContent='标题已选中，请按 Ctrl+C，复制结果为纯文本。';}}};
+titleButton.onclick=async()=>{const title=titleInput.value.trim();try{await navigator.clipboard.writeText(title);copyStatus.textContent='标题已复制为纯文本。';}catch(error){if(legacyCopy({'text/plain':title}))copyStatus.textContent='标题已复制为纯文本。';else{titleInput.focus();titleInput.select();copyStatus.textContent=`标题已选中，请按 ${COPY_KEY}，复制结果为纯文本。`;}}};
 document.querySelector('#home').onclick=()=>{location.assign(document.baseURI);};
 const cancelButton=document.querySelector('#cancel-job'), reportLink=document.querySelector('#error-report'), errorActions=document.querySelector('#error-actions');
 document.querySelector('#copy-report').onclick=async()=>{copyStatus.textContent='正在生成错误报告…';try{const response=await fetch(reportLink.href);if(!response.ok)throw new Error('结果已清理');const text=await response.text();
@@ -81,10 +83,12 @@ function runningBanner(item){const eta=Number.isFinite(item.eta)?item.eta:null;c
   const high=eta!=null&&Number.isFinite(item.eta_high)&&item.eta_high>=eta*ETA_HIGH_RATIO&&item.eta_high-eta>=ETA_HIGH_GAP?item.eta_high:null;
   const parts=[];if(eta!=null)parts.push(`预计完成时间 ${fmtDuration(eta)}`+(high!=null?`（可能到 ${fmtDuration(high)}）`:''));if(run!=null)parts.push(`已运行 ${fmtDuration(run)}`);
   return parts.join('，');}
+function sizeNote(item){const bytes=item.html_bytes;if(!Number.isFinite(bytes)||bytes<0||bytes>10*2**20)return '';
+  const text=`成品 ${(bytes/2**20).toFixed(1)} MB`;
+  return bytes>9*2**20?text+'，接近公众号 10 MB 上限，粘贴后请确认末页完整':text;}
 function connLost(){status.textContent='⚠ 无法连接转换服务，正在重试…（服务可能已退出，可返回主页重新生成）';status.classList.add('warn');status.classList.remove('info');status.hidden=false;}
-// 进度条：服务端按步骤水位 + 步内按耗时比例推进、超时后渐近算原始值（src/app.py eta_estimate），页面只做单调保持：
-// 每份报告各记最大显示值，性能下降让原始值回落时不倒退；切换报告时直接跳到该报告的值、不做过渡
-const etaBar=document.querySelector('#eta-bar'),etaFill=etaBar.querySelector('.fill'),barMax=new Map(),barFinished=new Set();
+// 每份报告只在总步数增加时接受进度回退，其余轮询保持已显示值；切换报告不做过渡。
+const etaBar=document.querySelector('#eta-bar'),etaFill=etaBar.querySelector('.fill'),barMax=new Map(),barTotals=new Map(),barFinished=new Set();
 let barIndex=-1;
 function setBar(index,value){
   if(index!==barIndex){etaFill.style.transition='none';}
@@ -93,6 +97,10 @@ function setBar(index,value){
   if(index!==barIndex){void etaFill.offsetWidth;etaFill.style.transition='';barIndex=index;}
   etaBar.hidden=false;}
 function runningBar(index,item){
+  const total=item.progress?.total;
+  if(Number.isFinite(total)&&total>0){
+    if(barTotals.has(index)&&total>barTotals.get(index))barMax.delete(index);
+    barTotals.set(index,total);}
   // 拿不到步骤占比或预估（.doc、[modes] 行未到）时不编进度：显示来回滑动的不确定态
   const raw=Number.isFinite(item.eta_progress)?item.eta_progress:null;
   if(raw==null&&!barMax.has(index)){setBar(index,null);return;}
@@ -102,7 +110,7 @@ function show(index){if(expired)return;const item=items[index];
   if(item.state==='done'&&index===barIndex&&!etaBar.hidden&&!barFinished.has(index)){
     barFinished.add(index);barMax.set(index,1);setBar(index,1);
     setTimeout(()=>show(selected),matchMedia('(prefers-reduced-motion: reduce)').matches?0:650);return;}
-if(index!==shownIndex){copyStatus.textContent='';shownIndex=index;}selected=index;const done=item.state==='done';status.classList.toggle('warn',done&&!!item.warnings?.length);status.classList.toggle('info',done&&!item.warnings?.length&&!item.self_check);
+if(index!==shownIndex){copyStatus.textContent='';shownIndex=index;}selected=index;const done=item.state==='done';status.classList.toggle('warn',done&&!!item.warnings?.length);status.classList.toggle('info',done&&!item.warnings?.length&&(!item.self_check||item.html_bytes>9*2**20));sizeStatus.hidden=true;
   errorActions.hidden=item.state!=='error';
   if(item.state==='error')reportLink.href=new URL(`report/${encodeURIComponent(job)}/${index}`,document.baseURI).href;
   titleInput.hidden=!done;titleStatus.hidden=done;frame.hidden=!done;consoleBox.hidden=done;
@@ -114,7 +122,9 @@ if(index!==shownIndex){copyStatus.textContent='';shownIndex=index;}selected=inde
     titleInput.disabled=false;titleButton.disabled=!titleInput.value.trim();sizeTitle();    // 三表是按设置主动省略的，完成态也要说出来：否则「自检通过：…完整保留」
     // 容易被读成“源报告内容一字未减”
     const omitted=item.forecast_stripped?'已按设置省略文末三大财务预测表；':item.forecast_appended?'已按设置在摘要后附上文末三大财务预测表；':'';
-    status.textContent=item.warnings?.length?'⚠ '+omitted+item.warnings.map(w=>w.replace(/^\s*\[warn\]\s*/,'')).join('；'): (item.self_check?`✓ ${omitted}自检通过：${item.self_check}完整保留，可复制到公众号编辑器`:(omitted+(item.self_check_hint||'检查文字、图表和来源后，复制到公众号编辑器')));if(loaded!==item.url){loaded=item.url;copyButton.disabled=true;frame.src=new URL(item.url,document.baseURI).href;}}
+    status.textContent=item.warnings?.length?'⚠ '+omitted+item.warnings.map(w=>w.replace(/^\s*\[warn\]\s*/,'')).join('；'): (item.self_check?`✓ ${omitted}自检通过：${item.self_check}完整保留，可复制到公众号编辑器`:(omitted+(item.self_check_hint||'检查文字、图表和来源后，复制到公众号编辑器')));
+    const size=sizeNote(item);if(size){if(item.warnings?.length){sizeStatus.textContent=size;sizeStatus.hidden=false;}else status.textContent+='；'+size;}
+    if(loaded!==item.url){loaded=item.url;copyButton.disabled=true;frame.src=new URL(item.url,document.baseURI).href;}}
   else{titleInput.disabled=true;titleButton.disabled=true;
     if(item.state==='running'){status.textContent=runningBanner(item);status.classList.add('info');status.classList.remove('warn');runningBar(index,item);}
     else if(item.state==='error'){status.textContent='⚠ 转换失败：'+(item.hint||'原因见下方日志。可复制错误报告发给开发者。');status.classList.add('warn');status.classList.remove('info');etaBar.hidden=true;}
@@ -141,11 +151,12 @@ function copyFragment(doc){
   return section.outerHTML;
 }
 // 没有 ClipboardItem（旧内核）或异步剪贴板被拒时，用 copy 事件写入同一份 HTML；都不行才选中正文让用户按 Ctrl+C
+const COPY_KEY=/Mac/i.test(navigator.platform)?'⌘C':'Ctrl+C';   // Mac 版的复制快捷键
 function legacyCopy(data){let written=false;const onCopy=event=>{for(const [type,value] of Object.entries(data))event.clipboardData.setData(type,value);event.preventDefault();written=true;};
   document.addEventListener('copy',onCopy);try{document.execCommand('copy');}catch(error){}finally{document.removeEventListener('copy',onCopy);}return written;}
 document.querySelector('#copy').onclick=async()=>{const doc=frame.contentDocument,html=copyFragment(doc),text=doc.body.innerText,done='已复制文字与 HTML 格式，请粘贴到公众号编辑器。';
   try{if(typeof ClipboardItem!=='function')throw new Error('no ClipboardItem');await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);copyStatus.textContent=done;}
-  catch(error){if(legacyCopy({'text/html':html,'text/plain':text}))copyStatus.textContent=done;else{selectBody();copyStatus.textContent='浏览器未允许自动复制。正文已选中，请按 Ctrl+C。';}}};
+  catch(error){if(legacyCopy({'text/html':html,'text/plain':text}))copyStatus.textContent=done;else{selectBody();copyStatus.textContent=`浏览器未允许自动复制。正文已选中，请按 ${COPY_KEY}。`;}}};
 let pollFails=0;
 async function poll(){try{const response=await fetch('api/jobs/'+job);const data=await response.json();if(!response.ok)throw new Error(data.error||'无法读取结果');pollFails=0;items=data.items;serverNow=data.now||0;cancelButton.hidden=data.state==='done';const container=document.querySelector('#files');container.hidden=items.length<2;
   // 只有名称或状态真的变了才重建标签：否则每轮轮询都会把当前聚焦的按钮移出 DOM
@@ -154,7 +165,7 @@ async function poll(){try{const response=await fetch('api/jobs/'+job);const data
     if(item.state==='running'){st.className='spinner';}
     else{st.className='st '+({done:'done',error:'failed',cancelled:'cancelled'}[item.state]||'pending');st.textContent={done:'✓',error:'!',cancelled:'–'}[item.state]||'';}
     st.setAttribute('aria-hidden','true');
-    const label=document.createElement('span');label.className='tab-label';label.textContent=item.name.replace(/\.docx?$/i,'');
+    const label=document.createElement('span');label.className='tab-label';label.textContent=item.name.replace(/\.(docx?|pdf|pptx?)$/i,'');
     button.append(st,label);button.title=item.name+'（'+({done:'已完成',error:'失败',running:'转换中',queued:'等待中',cancelled:'已取消'}[item.state]||item.state)+'）';
     button.classList.toggle('running',item.state==='running');button.classList.toggle('pending',item.state==='queued');
     button.onclick=()=>show(index);container.append(button);});}

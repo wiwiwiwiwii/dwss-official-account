@@ -20,6 +20,18 @@ BUNDLE_FILES = ("MAINTAINING.md", "LICENSE", "docs/wechat-mp-official/checklist.
                 "docs/wechat-mp-official/LICENSE-verify-article-structure-spec.txt",
                 "tests/wechat_compliance_check.py")
 SOURCE_SKIP = {"__pycache__"}
+
+
+def mac_bundle_files() -> list[str]:
+    """Mac 专属源码与构建脚本（相对工作区，不含构建产物）：导出后 src/ 里的 darwin 分支能找到 mac/，也能重建 Mac 版。"""
+    mac = WORKSPACE / "mac"
+    if not mac.is_dir():
+        return []
+    files = [path for path in sorted(mac.iterdir()) if path.is_file()
+             and (path.suffix in (".py", ".spec", ".sh") or path.name in ("README-mac.md", "shared-changes.md"))]
+    files += sorted((mac / "tests").glob("*.py"))
+    return [path.relative_to(WORKSPACE).as_posix() for path in files]
+
 _console_attached = False
 
 
@@ -85,7 +97,7 @@ def export_maintenance(target: Path) -> list[str]:
         for path in sorted(src.rglob("*")):
             if path.is_file() and not SOURCE_SKIP.intersection(path.relative_to(src).parts):
                 pairs.append((path, "src/" + path.relative_to(src).as_posix()))
-        pairs += [(WORKSPACE / rel, rel) for rel in BUNDLE_FILES if (WORKSPACE / rel).is_file()]
+        pairs += [(WORKSPACE / rel, rel) for rel in BUNDLE_FILES + tuple(mac_bundle_files()) if (WORKSPACE / rel).is_file()]
     for source, rel in pairs:
         dest = target / rel
         dest.parent.mkdir(parents=True, exist_ok=True)

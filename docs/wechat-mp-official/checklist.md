@@ -8,8 +8,8 @@
 
 | 文件 | 来源 | 版本 |
 | --- | --- | --- |
-| `plugin_spec.md` | 微信开发者文档「内容排版规范」 https://developers.weixin.qq.com/doc/subscription/guide/product/plugin_spec.html | 2026-10-20 抓取 |
-| `verify_article_structure.md` | 官方检测仓库 https://github.com/wechatjs/verify-article-structure-spec 的规则定义 | main 提交 `0fa8ad2`（2026-10-19），2026-10-20 抓取 |
+| `plugin_spec.md` | 微信开发者文档「内容排版规范」 https://developers.weixin.qq.com/doc/subscription/guide/product/plugin_spec.html | 2026-10-20 抓取（页面最后编辑于 2026-08-26，2026-10-29 核对未变） |
+| `verify_article_structure.md` | 官方检测仓库 https://github.com/wechatjs/verify-article-structure-spec 的规则定义 | main 提交 `bd110f9`（2026-10-27），2026-10-29 抓取 |
 | `LICENSE-verify-article-structure-spec.txt` | 上述仓库的 MIT 许可（腾讯） | 同上 |
 
 开发者文档页声明：检测规则以仓库内 `verify_article_structure.md` 为权威定义。两份文本
@@ -52,7 +52,7 @@
 | C14 | 资源地址（项目规则） | `src`、`style` 中 `url()` 只用 `data:` 或 `https:`；图片必须内嵌为 base64 | 图片全部内嵌；周报标题背景图由 `convert_worker` 内嵌为 data: URI | FAIL |
 | C15 | 标签与属性（项目规则） | 正文只用 `section p br span strong b em i u ul ol li img`；不依赖 class、id | 唯一的 class 是公众号自己的列表类 `list-paddingleft-2` | FAIL（白名单外标签）/ NOTE（class、id） |
 | C16 | 4.3.1 图片承载文字、4.3.2 透明底图片、4.3.3 背景图 | PNG 不带透明像素（深色模式底色 #191919 上看不见深色内容）；格式限 png/jpeg/gif；背景图用 data: URI 时粘贴后是否转存未经验证 | 内嵌 PNG 有透明像素时 `flatten_transparent_png` 铺白底；表格与目录做成白底图片是有意取舍（编辑器还原表格很差） | FAIL（透明 PNG）/ WARN（格式、data: 背景图） |
-| C17 | 1.7 SVG 动画 begin、4.4.1 SVG | 不内嵌 SVG；动画 begin 同时写 `touchstart; click` | 正文丢弃 SVG | FAIL |
+| C17 | 1.7 SVG 动画 begin、4.4.1 SVG | 不内嵌 SVG；动画元素（animate、animateTransform、animateMotion）的 begin 含 `touchstart` 时须同时含 `click` | 正文丢弃 SVG | FAIL |
 | — | 4.1.1 深色模式对比度 | 文字与背景对比度经深色转换后不低于 1.5 | 正文黑字白底；二三级标题白字 #76A2E9 底（浅色模式对比度约 2.6:1） | 人工（需官方 CLI 的 mp-darkmode 转换） |
 | — | 1.3、1.4、1.5.2 的排版实测 | 叠字、多屏宽度差异、高度溢出 | 见 C3、C4、C6 | 人工（需官方 CLI） |
 

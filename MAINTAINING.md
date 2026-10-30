@@ -6,9 +6,10 @@ AI agent。导出目录与开发工作区同布局：`src/` 为完整源码，`d
 
 ## 产品
 
-Windows 本机工具：把东吴证券 2026 标准研报模板的 Word 报告（.docx/.doc）转成可直接
-粘贴进微信公众号编辑器的 HTML。浏览器里的本地工作台负责选文件和预览、复制。
-唯一外部前置是已激活的 Microsoft Word 桌面版（WPS 不能替代）；其余依赖都在 EXE 内。
+Windows 本机工具（Mac 版见 `mac/`）：把东吴证券 2026 标准研报模板的 Word 报告（.docx/.doc）及 PDF / PPT 报告
+（.pdf/.ppt/.pptx）转成可直接粘贴进微信公众号编辑器的 HTML。PDF / PPT 逐页转成图片，标题取自首页。
+本地工作台（程序自己的 WebView2 窗口，缺 WebView2 时为默认浏览器）负责选文件和预览、复制。Word 文件需要已激活的 Microsoft Word 桌面版
+（WPS 不能替代）；.ppt/.pptx 需要 Microsoft PowerPoint 桌面版，PDF 不需要 Office；其余依赖都在 EXE 内。
 
 ## 源码结构
 
@@ -17,6 +18,7 @@ Windows 本机工具：把东吴证券 2026 标准研报模板的 Word 报告（
 | `src/app.py` | 本机 HTTP 服务（127.0.0.1 随机端口 + 随机令牌）、任务队列、标题装配、ETA、命令行入口 |
 | `src/maintenance.py` | `--help`/`--version` 与参数错误输出到终端、维护包导出 |
 | `src/convert_worker.py` | 隔离的转换子进程：组合装配、摘要 CSS 内联、`[STEP i/n]` 进度行 |
+| `src/slides.py` | PDF / PPT 逐页渲染、首页标题与页数元数据 |
 | `src/converter.py` | 唯一转换核心：Word 会话、摘要提取、HTML 清洗、三种模式差异 |
 | `src/chart_relink.py` | 正文导出前把本地图表的数据源改写为外链到不存在的工作簿（纯 zip/XML），Word 导出时不再逐张等待 Excel |
 | `src/table_image.py`、`valuation_table_image.py`、`toc_image.py` | 表格、估值表、目录渲染成图片 |
@@ -26,7 +28,12 @@ Windows 本机工具：把东吴证券 2026 标准研报模板的 Word 报告（
 
 ## 不变量
 
-- `converter.py` 是唯一转换核心，保留三套模式配置，不另建模式引擎。
+- `converter.py` 是 Word 转换核心，保留三套模式配置；PDF / PPT 由 `slides.py` 处理。
+- 工作台按每份输入的后缀分流：PDF / PPT 固定传 `--modes slides`，不传目录与文末三表开关。
+  Word 与 PowerPoint 按文件格式各自必需（缺一项只挡对应格式）。PowerPoint 是单实例：共用用户的实例时只关自己打开的只读文稿、
+  恢复改过的设置、绝不退出；只有确认由本程序拉起的实例才上报 `[pptpid]`、空闲时 Quit 并上报 `[pptquit]`。工作台结束 PowerPoint
+  只针对上报的进程号，且要它仍为 `POWERPNT.EXE`、没有可见的 PowerPoint 主窗口（用户在里面开了文稿就会有）；下一份 .ppt/.pptx
+  启动前等上一份已退出中的实例退出（可取消）。
 - 摘要在前，正文或周报在后，合成一份 HTML；正文与周报互斥。
 - 每份输入用本程序自己的 Word 实例，禁用宏，用完关闭；绝不结束用户已打开的 Word。
 - 源 Word 文件只读，转换在私有临时副本上进行。
