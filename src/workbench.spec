@@ -48,7 +48,10 @@ a = Analysis(
     excludes=["matplotlib", "numpy", "pandas", "scipy", "IPython", "pytest", "tkinter", "PIL.ImageTk", "win32ui",
               "webview.platforms.mshtml", "webview.platforms.cef", "webview.platforms.qt", "webview.platforms.gtk",
               "webview.platforms.cocoa", "webview.platforms.android",
-              "cryptography"],   # pywebview 只在 ssl=True 时用它生成自签证书；本程序走 http 的 127.0.0.1
+              "cryptography",    # pywebview 只在 ssl=True 时用它生成自签证书；本程序走 http 的 127.0.0.1
+              "setuptools",      # cffi 只在编译扩展时调用；clr_loader 走 ABI 模式，不编译
+              "jinja2",          # bottle 只在模板渲染时调用；本程序的页面由 app.py 自己的 HTTP 服务提供
+              "unittest", "doctest", "pdb", "pydoc_data"],   # 开发调试用的标准库，运行路径不调用
     noarchive=False,
 )
 

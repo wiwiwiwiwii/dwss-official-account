@@ -31,7 +31,7 @@ if sys.platform == "darwin":
 
 
 HERE = Path(__file__).resolve().parent
-APP_VERSION = "v3.0.0"
+APP_VERSION = "v3.0.1"
 PACKAGES = {"pywin32": "win32com.client", "beautifulsoup4": "bs4", "python-docx": "docx", "Pillow": "PIL.Image", "pypdfium2": "pypdfium2"}
 if sys.platform == "darwin":
     del PACKAGES["pywin32"]
