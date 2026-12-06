@@ -20,6 +20,8 @@
 import os
 import re
 import argparse
+from enum import Enum, auto
+from typing import NamedTuple, Optional
 
 import docx
 from docx.oxml.ns import qn
@@ -80,16 +82,21 @@ def _font(path, px):
 _T = qn("w:t")
 _BR = qn("w:br")
 _CR = qn("w:cr")
+_TAB = qn("w:tab")
+_R = qn("w:r")
 
 
 def _para_text(p):
-    """段落文本，软换行(w:br/w:cr)转为 \\n。"""
+    """段落文本，软换行(w:br/w:cr)转为 \\n，run 里的制表符(w:tab)转为 \\t，与 python-docx 的
+    cell.text 一致。段落属性里的制表位定义(pPr/tabs/tab)不是文字，不计入。"""
     buf = []
     for node in p.iter():
         if node.tag == _T:
             buf.append(node.text or "")
         elif node.tag in (_BR, _CR):
             buf.append("\n")
+        elif node.tag == _TAB and node.getparent().tag == _R:
+            buf.append("\t")
     return "".join(buf)
 
 
@@ -101,16 +108,24 @@ def _cell_text(tc):
     return "".join(n.text or "" for n in tc.iter(_T)).strip()
 
 
+def _grid_before(tr):
+    """行首跳过的网格列数(trPr/gridBefore)；缺失或不是正整数时为 0。"""
+    node = tr.find(f"{qn('w:trPr')}/{qn('w:gridBefore')}")
+    value = node.get(qn("w:val")) if node is not None else None
+    return int(value) if value is not None and value.isdigit() else 0
+
+
 def _expand_row(tr, ncols):
-    """按 gridSpan 把一行展开成 ncols 个网格列。
+    """按 gridBefore 与 gridSpan 把一行展开成 ncols 个网格列。
     返回 (vals, primary)：
       vals[i]    第 i 个网格列的文字(合并单元格在其跨度内重复)
       primary[i] 该网格列是否为某单元格的"起始列"(True=真实逻辑列；
-                 False=gridSpan 合并产生的续列，或没有任何单元格覆盖的空列)
+                 False=gridSpan 合并产生的续列、gridBefore 跳过的行首列，
+                 或没有任何单元格覆盖的空列)
     """
     vals = [""] * ncols
     primary = [False] * ncols
-    ci = 0
+    ci = _grid_before(tr)
     for tc in tr.findall(qn("w:tc")):
         span = 1
         tcPr = tc.find(qn("w:tcPr"))
@@ -156,26 +171,35 @@ def table_content_signature(table):
     return content_signature(rows)
 
 
+def _table_rows_xml(table):
+    """表格的 <w:tr> 元素列表。"""
+    return table._tbl.findall(qn("w:tr"))
+
+
+def _head_has_keyword(table, keyword, head_rows=3):
+    """前 head_rows 行任一 <w:tc> 文字含 keyword 时为 True。
+    直接读 XML 而不经 python-docx 的 row.cells：后者按网格解析合并格，
+    封面表这类单元格数与网格不符、纵向合并续格悬空的表会抛 ValueError。"""
+    return any(keyword in _cell_text(tc)
+               for tr in _table_rows_xml(table)[:head_rows]
+               for tc in tr.findall(qn("w:tc")))
+
+
 def find_valuation_table(doc, keyword="估值表", require_keyword=False, signature=None):
     """找估值表：关键词出现在前 3 行任意单元格者优先。
     require_keyword=False(独立 CLI 默认)：无命中时退化为行数最多的表。
     require_keyword=True(主程序调用)：仅在关键词与内容签名均唯一命中时返回；
     零张、多张或签名不一致均返回 None，交由通用数据表渲染。
     与主程序的 _is_valuation_table(同样查前 3 行)保持一致，避免两边选到不同的表。"""
-    best = None
-    matches = []
-    for t in doc.tables:
-        hit = any(keyword in c.text for r in t.rows[:3] for c in r.cells)
-        if hit:
-            matches.append(t)
-        if best is None or len(t.rows) > len(best.rows):
-            best = t
+    matches = [t for t in doc.tables if _head_has_keyword(t, keyword)]
     if require_keyword:
         if signature is not None:
             matches = [table for table in matches
                        if table_content_signature(table) == signature]
         return matches[0] if len(matches) == 1 else None
-    return matches[0] if matches else best
+    if matches:
+        return matches[0]
+    return max(doc.tables, key=lambda t: len(_table_rows_xml(t)), default=None)
 
 
 def parse_table(table, notes_re=None):
@@ -188,53 +212,107 @@ def parse_table(table, notes_re=None):
     notes_re: 备注/来源行的判定正则(.search)。主程序(cleaner)传入自己的 self.re_source
     (源自 config.json 的 source_regex)，使两边口径自动同步、不漂移；独立 CLI 不传则用模块默认 NOTES_RE。
     """
-    if notes_re is None:
-        notes_re = NOTES_RE
     tbl = table._tbl
     ncols = len(tbl.find(qn("w:tblGrid")).findall(qn("w:gridCol")))
     raw = [_expand_row(tr, ncols) for tr in tbl.findall(qn("w:tr"))]
+    rows = _collect_rows(raw, NOTES_RE if notes_re is None else notes_re)
+    keep = _logical_columns(rows.body_rows, ncols)
+    _require_headers(rows)
+    gh = _project(rows.group_header, keep, ncols)
+    _check_group_header(gh)
+    return {
+        "title": rows.title,
+        "group_header": gh,
+        "year_labels": _year_labels(*rows.year_header),
+        "sections": _assemble_sections(rows.body_rows, keep, ncols),
+        "notes": rows.notes,
+        "ncols": len(keep),
+    }
 
-    title = ""
-    notes = []
-    group_header = None        # vals
-    year_header = None
-    body_rows = []             # ("section", name) | ("data", vals, primary)
 
+class _RowKind(Enum):
+    EMPTY = auto()
+    CAPTION = auto()
+    NOTE = auto()
+    GROUP_HEADER = auto()
+    YEAR_HEADER = auto()
+    SECTION = auto()
+    DATA = auto()
+
+
+class _TableRows(NamedTuple):
+    title: str
+    notes: list
+    group_header: Optional[list]        # vals
+    year_header: Optional[tuple]        # (vals, primary)
+    body_rows: list                     # ("section", name) | ("data", vals, primary)
+
+
+def _primary_text(vals, primary):
+    """各单元格起始列文字依次拼接(合并单元格只取一次)。"""
+    return "".join(c for c, is_primary in zip(vals, primary) if c and is_primary)
+
+
+def _is_caption_row(nonempty):
+    return any(CAPTION_RE.match(c) for c in nonempty) or any("估值表" in c for c in nonempty)
+
+
+def _row_kind(vals, primary, notes_re, *, title_found):
+    """判定一行是题注、备注、表头、板块分隔还是数据行；整行为空时为 EMPTY。"""
+    nonempty = [c for c in vals if c != ""]
+    if not nonempty:
+        return _RowKind.EMPTY
+    if not title_found and _is_caption_row(nonempty):
+        return _RowKind.CAPTION
+    if any(notes_re.search(c) for c in nonempty):
+        return _RowKind.NOTE
+    return _header_or_body_kind(vals, primary, nonempty)
+
+
+def _header_or_body_kind(vals, primary, nonempty):
+    # 行首网格列可能被 gridBefore 跳过(不属于任何单元格)，按行内第一个真实单元格识别表头
+    first_primary = next((v for v, is_p in zip(vals, primary) if is_p), "")
+    if first_primary == "代码":
+        return _RowKind.GROUP_HEADER
+    if first_primary == "" and any(YEAR_RE.match(c) for c in vals):
+        return _RowKind.YEAR_HEADER
+    if len(set(nonempty)) == 1:
+        return _RowKind.SECTION
+    return _RowKind.DATA
+
+
+def _collect_rows(raw, notes_re):
+    """把展开后的各行归入题注、备注、组表头、年份子表头与正文(板块分隔行和数据行)。"""
+    title, notes, group_header, year_header, body_rows = "", [], None, None, []
     for vals, primary in raw:
-        nonempty = [c for c in vals if c != ""]
-        if not nonempty:
-            continue
-        allsame = len(set(nonempty)) == 1
-        c0 = vals[0] if vals else ""
-
-        if (not title
-                and (any(CAPTION_RE.match(c) for c in nonempty)
-                     or any("估值表" in c for c in nonempty))):
-            title = "".join(c for c, is_primary in zip(vals, primary)
-                            if c and is_primary)
-            continue
-        if any(notes_re.search(c) for c in nonempty):
-            note = "".join(c for c, is_primary in zip(vals, primary)
-                           if c and is_primary)
+        kind = _row_kind(vals, primary, notes_re, title_found=bool(title))
+        if kind is _RowKind.CAPTION:
+            title = _primary_text(vals, primary)
+        elif kind is _RowKind.NOTE:
+            note = _primary_text(vals, primary)
             if note:
                 notes.append(note)
-            continue
-        if c0 == "代码":                       # 组表头行
+        elif kind is _RowKind.GROUP_HEADER:
             group_header = vals
-            continue
-        if c0 == "" and any(YEAR_RE.match(c) for c in vals):   # 年份子表头行
+        elif kind is _RowKind.YEAR_HEADER:
             year_header = (vals, primary)
-            continue
-        if allsame:                            # 板块分隔行
-            body_rows.append(("section", nonempty[0]))
-            continue
-        # 数据行
-        body_rows.append(("data", vals, primary))
+        elif kind is _RowKind.SECTION:
+            body_rows.append(("section", _first_text(vals)))
+        elif kind is _RowKind.DATA:
+            body_rows.append(("data", vals, primary))
+    return _TableRows(title, notes, group_header, year_header, body_rows)
 
-    # --- 用 gridSpan 结构(而非"数值相同")判断要保留哪些网格列 ---
-    # 真实逻辑列 = 在任一数据行里是某单元格的起始列(primary)。
-    # 合并产生的续列 / 没有单元格覆盖的空列 都不是 primary，丢弃。
-    # 这样不会因"两列数值恰好相同"或"某列对所有公司恰好为空"而误删真实列。
+
+def _first_text(vals):
+    return next(c for c in vals if c != "")
+
+
+def _logical_columns(body_rows, ncols):
+    """要保留的网格列序号。不是 11 个逻辑列时抛 ValueError。
+
+    用 gridSpan 结构(而非"数值相同")判断：真实逻辑列 = 在任一数据行里是某单元格的起始列(primary)。
+    合并产生的续列 / 没有单元格覆盖的空列 都不是 primary，丢弃。
+    这样不会因"两列数值恰好相同"或"某列对所有公司恰好为空"而误删真实列。"""
     data_primaries = [item[2] for item in body_rows if item[0] == "data"]
     keep = [c for c in range(ncols)
             if any(c < len(p) and p[c] for p in data_primaries)]
@@ -244,31 +322,39 @@ def parse_table(table, notes_re=None):
         raise ValueError(
             f"valuation table has {len(keep)} logical columns; expected 11"
         )
+    return keep
 
-    def project(vals):
-        vals = list(vals) + [""] * (ncols - len(vals))
-        return [vals[c] for c in keep]
 
-    if not title:
+def _project(vals, keep, ncols):
+    vals = list(vals) + [""] * (ncols - len(vals))
+    return [vals[c] for c in keep]
+
+
+def _require_headers(rows):
+    if not rows.title:
         raise ValueError("valuation table caption not found")
-    if group_header is None:
+    if rows.group_header is None:
         raise ValueError("valuation table group header not found")
-    if year_header is None:
+    if rows.year_header is None:
         raise ValueError("valuation table year header not found")
 
-    gh = project(group_header)
+
+def _check_group_header(gh):
     required_header_cols = (0, 1, 2, 3, 4, 7, 10)
     if (any(not gh[c].strip() for c in required_header_cols)
             or len(set(gh[4:7])) != 1
             or len(set(gh[7:10])) != 1):
         raise ValueError("valuation table group header is incomplete or misaligned")
 
-    # 年份行的合并单元格(如 P/E 下两两合并的年份格)起始列与数据行 primary 列
-    # 不一定重合，不能按 keep 投影核对；在年份行自身的 primary 单元格上验证：
-    # 全部是年份格式、恰为两组各 3 个且两组同序(归母净利润组与 P/E 组各一份)。
-    # 必须是 6 个：只有一组年份时 column_layout 会把它复制到另一组，
-    # 输出源表不存在的年份口径，违反"不编造"原则，因此直接解析失败回退。
-    year_vals, year_primary = year_header
+
+def _year_labels(year_vals, year_primary):
+    """年份子表头的 3 个年份。
+
+    年份行的合并单元格(如 P/E 下两两合并的年份格)起始列与数据行 primary 列
+    不一定重合，不能按 keep 投影核对；在年份行自身的 primary 单元格上验证：
+    全部是年份格式、恰为两组各 3 个且两组同序(归母净利润组与 P/E 组各一份)。
+    必须是 6 个：只有一组年份时 column_layout 会把它复制到另一组，
+    输出源表不存在的年份口径，违反"不编造"原则，因此直接解析失败回退。"""
     year_cells = [c.strip() for c, is_primary in zip(year_vals, year_primary)
                   if is_primary and c.strip()]
     if (len(year_cells) != 6
@@ -276,9 +362,11 @@ def parse_table(table, notes_re=None):
             or year_cells[:3] != year_cells[3:]
             or len(set(year_cells[:3])) != 3):
         raise ValueError("valuation table year header is incomplete or misaligned")
-    year_labels = year_cells[:3]
+    return year_cells[:3]
 
-    # 组装 sections
+
+def _assemble_sections(body_rows, keep, ncols):
+    """按板块分隔行把数据行分组：[(板块名, [按 keep 投影后的数据行, ...]), ...]。"""
     sections = []
     cur_name, cur_rows = None, []
     for item in body_rows:
@@ -287,27 +375,32 @@ def parse_table(table, notes_re=None):
                 sections.append((cur_name, cur_rows))
             cur_name, cur_rows = item[1], []
         else:
-            cur_rows.append(project(item[1]))
+            cur_rows.append(_project(item[1], keep, ncols))
     if cur_name is not None or cur_rows:
         sections.append((cur_name, cur_rows))
+    return sections
 
-    return {
-        "title": title,
-        "group_header": gh,
-        "year_labels": year_labels,
-        "sections": sections,
-        "notes": notes,
-        "ncols": len(keep),
-    }
+
+_UNIT_TAIL_RE = re.compile(r"^(.*?)([（(].*[）)])\s*$")
+_UNIT_SUFFIX_RE = re.compile(r"^(.*?)([（(][^（()）]*[）)])\s*(\S.*)$")
 
 
 def _stack_unit(label):
-    """把"名称（单位）"拆成上下两行：总市值（亿元） -> 总市值\\n（亿元）。"""
-    label = label.replace("\n", "")
-    m = re.match(r"^(.*?)([（(].*[）)])\s*$", label)
+    """把表头拆成名称、单位(、单位后的日期)各占一行，不论 Word 里原先怎样分行：
+    总市值（亿元） -> 总市值\\n（亿元）；
+    总市值（亿元）2026/12/4、总市值（亿元）\\n2026/12/4 -> 总市值\\n（亿元）\\n2026/12/4。
+    不含括号单位、Word 里已分行的保留原分行(去掉空行与行首尾空白)；其余去掉换行后原样返回。"""
+    flat = label.replace("\n", "")
+    m = _UNIT_TAIL_RE.match(flat)
     if m and m.group(1):
         return m.group(1) + "\n" + m.group(2)
-    return label
+    m = _UNIT_SUFFIX_RE.match(flat)
+    if m and m.group(1):
+        return f"{m.group(1)}\n{m.group(2)}\n{m.group(3)}"
+    lines = [line.strip() for line in label.split("\n") if line.strip()]
+    if "\n" in label and lines:
+        return "\n".join(lines)
+    return flat
 
 
 def _stack_label(label):
@@ -338,6 +431,29 @@ def column_layout(data):
         merged_top = {0, 1, 2, 3, 10}   # 这些列上下表头合并(纵向)
         return col_top, col_sub, align, spans, merged_top
     raise ValueError(f"valuation table has {n} logical columns; expected 11")
+
+
+def _header_line_counts(spans, merged_top):
+    """(跨列分组表头最大行数, 上下合并表头最大行数)，各至少 1。spans/merged_top 同 column_layout。"""
+    def max_lines(texts):
+        return max((len(text.split("\n")) for text in texts), default=1)
+    group = max_lines([text for (_start, span, text) in spans if span > 1])
+    merged = max_lines([text for (start, span, text) in spans if start in merged_top and span == 1])
+    return group, merged
+
+
+def header_band_heights(group_lines, merged_lines, head_h, line_step, pad_y):
+    """表头两段的高度(像素，与 render 同一超采样尺度)。
+
+    group_lines：跨列分组表头(归母净利润/PE)的最大行数，>= 1；
+    merged_lines：上下合并表头(代码/简称/总市值…)的最大行数，>= 1；
+    head_h：单行表头带高；line_step：表头文字行距；pad_y：上下内边距。
+    返回 (group_h, head_total)：分组表头带高、整个表头高。
+    按 render 的字号与内边距，分组 1 行且合并表头不超过 2 行时为 (head_h, 2 * head_h)，
+    与固定两行表头逐像素相同。"""
+    group_h = head_h + (group_lines - 1) * line_step
+    need_total = max(merged_lines * line_step + 2 * pad_y, group_h + head_h)
+    return group_h, max(head_h * 2, need_total)
 
 
 def rating_color(text):
@@ -411,7 +527,9 @@ def render(data, out_path, draw_title=False, draw_notes=False):
         return line_h + (max_lines - 1) * body_line_step
     title_h = (TITLE_FONT_PX * s) + 2 * pad_y + 4 * s
     head_h = (HEADER_FONT_PX * s) + 2 * pad_y
-    head_total = head_h * 2
+    head_line_step = f_head.size + int(2 * s)
+    group_lines, merged_lines = _header_line_counts(spans, merged_top)
+    group_h, head_total = header_band_heights(group_lines, merged_lines, head_h, head_line_step, pad_y)
 
     # 估算 notes 高度(自动换行)
     note_font_px = max(1, int(round(BODY_FONT_PX * NOTE_FONT_SCALE))) * s
@@ -492,20 +610,20 @@ def render(data, out_path, draw_title=False, draw_notes=False):
         if start in merged_top and span == 1:
             cell_text(x0, x1, head_y0, head_y0 + head_total, text, f_head, C_HEAD_FG, "c")
         else:
-            cell_text(x0, x1, head_y0, head_y0 + head_h, text, f_head, C_HEAD_FG, "c")
+            cell_text(x0, x1, head_y0, head_y0 + group_h, text, f_head, C_HEAD_FG, "c")
     # 子表头(年份)
     for c in range(ncol):
         if col_sub[c]:
-            cell_text(col_x[c], col_x[c + 1], head_y0 + head_h,
+            cell_text(col_x[c], col_x[c + 1], head_y0 + group_h,
                       head_y0 + head_total, col_sub[c], f_head, C_HEAD_FG, "c")
     # 分组表头(归母净利润/P/E)与年份子表头之间：底部横线 + 年份之间竖线
     # 注意：竖线只在子表头一行内，不穿过上方合并的分组单元格
     for (start, span, _t) in spans:
         if span > 1:
-            d.line([col_x[start], head_y0 + head_h, col_x[start + span], head_y0 + head_h],
+            d.line([col_x[start], head_y0 + group_h, col_x[start + span], head_y0 + group_h],
                    fill=(120, 150, 200), width=max(1, s // 2))
             for c in range(start + 1, start + span):
-                d.line([col_x[c], head_y0 + head_h, col_x[c], head_y0 + head_total],
+                d.line([col_x[c], head_y0 + group_h, col_x[c], head_y0 + head_total],
                        fill=(120, 150, 200), width=max(1, s // 2))
     y += head_total
 

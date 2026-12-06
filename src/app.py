@@ -31,7 +31,7 @@ if sys.platform == "darwin":
 
 
 HERE = Path(__file__).resolve().parent
-APP_VERSION = "v3.0.1"
+APP_VERSION = "v3.0.2"
 PACKAGES = {"pywin32": "win32com.client", "beautifulsoup4": "bs4", "python-docx": "docx", "Pillow": "PIL.Image", "pypdfium2": "pypdfium2"}
 if sys.platform == "darwin":
     del PACKAGES["pywin32"]
@@ -84,6 +84,18 @@ def fetch_latest_release(timeout=3):
         return None
     page = str(data.get("html_url") or "")
     return {"version": tag, "url": page if page.startswith("https://github.com/") else UPDATE_PAGE}
+
+
+WARNING_WORDS = ("warn", "skipped", "fallback", "跳过")
+
+
+def collect_warnings(log_text: str) -> list[str]:
+    """从转换日志里挑出要在结果页提示的行：含 WARNING_WORDS 任一词（不分大小写）。
+    `[relink]` 开头的是图表外链加速的内部诊断：命中守卫或改写失败时照常用原副本导出，
+    成品不受影响，不算告警。"""
+    return [line for line in log_text.splitlines()
+            if not line.lstrip().startswith("[relink]")
+            and any(word in line.lower() for word in WARNING_WORDS)]
 
 
 def compose_title(main_title, subtitle, report_type, prefix="【东吴商社】",
@@ -1385,7 +1397,7 @@ class Workbench:
                             last = next((line.strip() for line in reversed(log_text.splitlines()) if line.strip()), "")
                             raise RuntimeError(f"转换进程退出码 {process.returncode}。" + (f"\n{last}" if last else "转换没有生成结果。"))
                         html = output.read_text(encoding="utf-8")
-                        warnings = [line for line in log_text.splitlines() if any(w in line.lower() for w in ("warn", "skipped", "fallback", "跳过"))]
+                        warnings = collect_warnings(log_text)
                         try:
                             metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
                             if not isinstance(metadata, dict):

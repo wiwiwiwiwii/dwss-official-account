@@ -39,9 +39,9 @@
 | C1 | 1.1 opacity | `img` 不设 `opacity:0`，不用透明图叠 SVG 背景图 | 不使用 opacity | FAIL |
 | C2 | 1.2 caret-color | 不设透明光标色 | 不使用 | FAIL |
 | C3 | 1.3 line-height | 含文字且可能多行的元素，行高不小于字号；纯图片容器、单行文字除外 | 正文 2.0 倍，标题 1.5~1.6 倍，周报标题 30px/18px；图片段落 `line-height:1` 不含文字 | FAIL（静态估计，折行与否需浏览器确认） |
-| C4 | 1.4 width | 非图片元素不写固定 px 宽；左偏移不致窄屏溢出；有意固定宽度时加 `data-ignore-width` | 只有周报一级标题背景框 270px、文字框 200px，均带 `max-width`，背景框在外层居中 | WARN |
+| C4 | 1.4 width | 非图片元素不写固定 px 宽；左偏移不致窄屏溢出；有意固定宽度时加 `data-ignore-width` | 只有周报一级标题背景框 270px、文字框 200px，均带 `max-width`，背景框在外层居中；长标题按行数纵向拼接背景图，不拉伸变形 | WARN |
 | C5 | 1.4.3 data-w | 建议 `img` 带原始像素宽 `data-w` | 未写；图片全部是 data: URI，即时加载，不触发超时误报 | NOTE |
-| C6 | 1.5.1 height:0、1.5.2 内容溢出 | 含文字的容器不设 `height:0`；固定高度加 `overflow:hidden` 时内容不得超出 | 周报标题背景框用 `min-height`，长标题折行时框随内容撑高 | FAIL（height:0）/ WARN（固定高度裁剪） |
+| C6 | 1.5.1 height:0、1.5.2 内容溢出 | 含文字的容器不设 `height:0`；固定高度加 `overflow:hidden` 时内容不得超出 | 周报标题背景框用 `min-height`，长标题折行时框随内容撑高；长标题按行数纵向拼接背景图，不拉伸变形 | FAIL（height:0）/ WARN（固定高度裁剪） |
 | C7 | 1.6 text-align | 不用 `start`、`end`；复制视图中每个元素的计算对齐都是 left/center/right/justify | `<body>` 显式 `text-align:left`，各块再写自己的对齐 | FAIL（两种视图） |
 | C8 | 1.8 pre | 不用 `<pre>` 包段落 | 不生成 `<pre>` | FAIL |
 | C9 | 2.1 嵌套、2.2 span[leaf]、2.3 section[nodeleaf] | 同标签同样式单子节点连续嵌套不超过 10 层；不用 leaf/nodeleaf 包块级元素 | `<body>` 以下最深 5 层，相邻层样式各不相同；不使用 leaf 属性 | FAIL |

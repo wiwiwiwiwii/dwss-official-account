@@ -22,6 +22,7 @@ Windows 本机工具（Mac 版见 `mac/`）：把东吴证券 2026 标准研报�
 | `src/converter.py` | 唯一转换核心：Word 会话、摘要提取、HTML 清洗、三种模式差异 |
 | `src/chart_relink.py` | 正文导出前把本地图表的数据源改写为外链到不存在的工作簿（纯 zip/XML），Word 导出时不再逐张等待 Excel |
 | `src/table_image.py`、`valuation_table_image.py`、`toc_image.py` | 表格、估值表、目录渲染成图片 |
+| `src/weekly_heading_bg.py` | 周报多行一级标题的背景图纵向拼接（不拉伸下框线） |
 | `src/configs/*.json` | 摘要、深度正文、周报三套版式配置 |
 | `src/web/index.html`、`result.html` | 工作台首页；结果页（预览、复制、进度） |
 | `src/workbench.spec`、`build.ps1` | PyInstaller 单文件构建 |

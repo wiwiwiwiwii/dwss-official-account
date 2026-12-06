@@ -40,7 +40,7 @@ a = Analysis(
     binaries=[],
     datas=[(str(root / "web"), "web"), (str(root / "configs"), "configs"), (str(root / "assets"), "assets")]
           + maintenance_datas,
-    hiddenimports=["convert_worker", "converter", "slides", "chart_relink", "table_image", "toc_image", "valuation_table_image", "maintenance", "win32com.client", "pythoncom", "pywintypes", "docx", "PIL.Image", "bs4", "pypdfium2", "pypdfium2_raw",
+    hiddenimports=["convert_worker", "converter", "slides", "chart_relink", "table_image", "toc_image", "valuation_table_image", "weekly_heading_bg", "maintenance", "win32com.client", "pythoncom", "pywintypes", "docx", "PIL.Image", "bs4", "pypdfium2", "pypdfium2_raw",
                    "window", "webview", "webview.platforms.winforms", "webview.platforms.edgechromium", "clr", "clr_loader"],
     hookspath=[],
     hooksconfig={},

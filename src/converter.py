@@ -38,6 +38,10 @@ except Exception:
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 CONFIG_DIR = SCRIPT_DIR / "configs"
+# 周报一级标题背景图的默认地址（与 configs/weekly.json 同值），视为内置背景图；
+# 工作台转换时 convert_worker 把它换成 assets/weekly-heading.png 的 data: URI
+WEEKLY_HEADING_BG_URL = ("https://mmbiz.qpic.cn/mmbiz_png/fgnkxfGnnkRntkTEhlnCAXsPQXKEx3C0usHib3AgibeKROMf1Pos"
+                         "ItCxXbbJoAYibulRGR6JfbyE3fonvhN4pGtibw/640?wx_fmt=png")
 
 WD_FORMAT_FILTERED_HTML = 10
 WD_FORMAT_XML_DOCUMENT = 12
@@ -1825,6 +1829,8 @@ class HtmlCleaner:
         self.generated_dir: Optional[Path] = None
         self.source_docx_path: Optional[Path] = None
         self._valuation_cache: Optional[dict] = None
+        # 周报长标题拼接后的背景图 data: URI，按拼接段数缓存；内置背景图随程序固定，无需失效
+        self._weekly_bg_cache: Dict[int, str] = {}
         # 本次清洗中「源里有图、成品里没有」的结构化记录，每条带源块序号 idx。
         # 渲染器一贯的策略是失败即跳过并继续，成品因此可能少一张图而外观完好；
         # 点评附三表那一遍据此判断摘出的区块是否完整（见 convert_worker）。序号用来
@@ -3086,7 +3092,7 @@ class HtmlCleaner:
             n = sum(len(rows) for _, rows in data.get("sections", []))
             print(f"  -> valuation table image: {len(data.get('sections', []))} sectors / {n} names")
         except Exception as e:
-            print(f"  -> valuation table skipped: {e}")
+            print(f"  [warn] 估值表未能按专用样式转图，将改用普通表格处理：{type(e).__name__}: {e}")
             self._valuation_cache = {}
         return self._valuation_cache or None
 
@@ -3588,6 +3594,85 @@ class HtmlCleaner:
             '', plain)
         return html.escape(plain)
 
+    def _render_weekly_heading_l1(self, heading_text: str, margin_top, margin_bottom_l1,
+                                  font_family: str, text_indent: str) -> str:
+        """周报一级标题：背景图框内居中放标题文字。
+
+        单行标题或自定义背景图按配置尺寸输出；内置背景图上的多行标题换成纵向拼接的
+        背景图并按估计行数增高框体（见 _resolve_weekly_heading_box）。"""
+        bg_url = self.out_cfg.get("weekly_heading_level_1_background_image", WEEKLY_HEADING_BG_URL)
+        width_px = self.out_cfg.get("weekly_heading_level_1_width_px", 270)
+        height_px = self.out_cfg.get("weekly_heading_level_1_height_px", 60)
+        text_width_px = self.out_cfg.get("weekly_heading_level_1_text_width_px", 200)
+        text_height_px = self.out_cfg.get("weekly_heading_level_1_text_height_px", 30)
+        offset_left_px = self.out_cfg.get("weekly_heading_level_1_offset_left_px", 30)
+        offset_top_px = self.out_cfg.get("weekly_heading_level_1_offset_top_px", 20)
+        font_size = self.out_cfg.get("weekly_heading_level_1_font_size_px", 18)
+        text_color = self.out_cfg.get("weekly_heading_level_1_text_color", "rgb(77, 12, 12)")
+        line_height_px = self.out_cfg.get("weekly_heading_level_1_line_height_px", 30)
+        font_weight = self.out_cfg.get("weekly_heading_level_1_font_weight", 400)
+        text_align = self.out_cfg.get("weekly_heading_level_1_text_align", "center")
+        outer_margin_horizontal = self.out_cfg.get("weekly_heading_level_1_outer_margin_horizontal_css", "auto")
+        padding = self.out_cfg.get("weekly_heading_level_1_padding_css", "0")
+        background_margin = self.out_cfg.get("weekly_heading_level_1_background_margin_css", "0 auto")
+        background_size = self.out_cfg.get("weekly_heading_level_1_background_size", "100% 100%")
+        background_repeat = self.out_cfg.get("weekly_heading_level_1_background_repeat", "no-repeat")
+        background_position = self.out_cfg.get("weekly_heading_level_1_background_position", "center")
+        text_margin_right = self.out_cfg.get("weekly_heading_level_1_text_margin_right_css", "0")
+        text_margin_bottom = self.out_cfg.get("weekly_heading_level_1_text_margin_bottom_css", "0")
+        import weekly_heading_bg
+        lines = weekly_heading_bg.estimate_lines(heading_text, text_width_px, font_size)
+        tall_box = self._resolve_weekly_heading_box(lines, bg_url, height_px, line_height_px)
+        if tall_box is not None:
+            bg_url, height_px, text_height_px = tall_box
+            text_margin_bottom = f"{weekly_heading_bg.TEXT_BOTTOM_GAP_PX}px"
+        # 背景框用 min-height 而非固定 height：标题折行时框随内容撑高，不按
+        # overflow:hidden 裁掉后面的行（《内容排版规范》1.5.2 内容溢出容器）。
+        return (
+            f'<section style="margin:{margin_top}em {outer_margin_horizontal} '
+            f'{margin_bottom_l1}em {outer_margin_horizontal}; padding:{padding}; '
+            f'text-indent:{text_indent}; text-align:{text_align}; '
+            f'max-width:100%; box-sizing:border-box;">'
+            f'<section style="display:inline-block; width:{width_px}px; max-width:100%; '
+            f'min-height:{height_px}px; margin:{background_margin}; padding:{padding}; '
+            f'overflow:hidden; background-image:url({bg_url}); background-size:{background_size}; '
+            f'background-repeat:{background_repeat}; background-position:{background_position}; box-sizing:border-box;">'
+            f'<section style="margin:{offset_top_px}px {text_margin_right} {text_margin_bottom} '
+            f'{offset_left_px}px; padding:{padding}; '
+            f'width:{text_width_px}px; max-width:calc(100% - {offset_left_px}px); '
+            f'min-height:{text_height_px}px; color:{text_color}; font-size:{font_size}px; '
+            f'font-family:{font_family}; font-weight:{font_weight}; text-align:{text_align}; '
+            f'line-height:{line_height_px}px; box-sizing:border-box; overflow-wrap:break-word; '
+            f'word-break:break-word; white-space:normal;">{heading_text}</section>'
+            f'</section>'
+            f'</section>'
+        )
+
+    def _resolve_weekly_heading_box(self, lines: int, bg_url: str, height_px: int,
+                                    line_height_px: int) -> Optional[Tuple[str, int, int]]:
+        """多行周报标题的拼接背景框：返回 (背景图 data: URI, 框最小高度 px, 文字区最小高度 px)。
+
+        单行标题或背景图不是内置图时返回 None，调用方沿用配置尺寸与原背景图。
+        读取或拼接内置图失败时打印 [warn] 并返回 None：标题照常输出，背景图按原方式拉伸。
+        拼接结果按段数缓存在 self._weekly_bg_cache。"""
+        if lines <= 1:
+            return None
+        import weekly_heading_bg
+        try:
+            asset = weekly_heading_bg.ASSET_PATH.read_bytes()
+            if not weekly_heading_bg.is_builtin(bg_url, WEEKLY_HEADING_BG_URL, asset):
+                return None
+            repeats = weekly_heading_bg.repeats_for(
+                lines, line_height_px, height_px / weekly_heading_bg.SRC_H)
+            if repeats not in self._weekly_bg_cache:
+                png = weekly_heading_bg.compose(asset, repeats)
+                self._weekly_bg_cache[repeats] = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+        except (OSError, ValueError) as error:
+            print(f"  [warn] 周报长标题背景图未能拼接，已按原背景图拉伸显示：{type(error).__name__}: {error}")
+            return None
+        box_h = weekly_heading_bg.box_min_height_px(repeats, height_px)
+        return self._weekly_bg_cache[repeats], box_h, lines * line_height_px
+
     def _render_custom_heading(self, level: int, inner: str) -> str:
         font_family = self.out_cfg.get("heading_font_family", self.out_cfg["font_family"])
         margin_top = self.out_cfg.get("heading_margin_top_em", 1.15)
@@ -3602,48 +3687,8 @@ class HtmlCleaner:
 
         if level == 1 and self.config.get("_mode") == "weekly":
             heading_text = self._strip_weekly_heading_number(inner)
-            bg_url = self.out_cfg.get("weekly_heading_level_1_background_image", "https://mmbiz.qpic.cn/mmbiz_png/fgnkxfGnnkRntkTEhlnCAXsPQXKEx3C0usHib3AgibeKROMf1PosItCxXbbJoAYibulRGR6JfbyE3fonvhN4pGtibw/640?wx_fmt=png")
-            width_px = self.out_cfg.get("weekly_heading_level_1_width_px", 270)
-            height_px = self.out_cfg.get("weekly_heading_level_1_height_px", 60)
-            text_width_px = self.out_cfg.get("weekly_heading_level_1_text_width_px", 200)
-            text_height_px = self.out_cfg.get("weekly_heading_level_1_text_height_px", 30)
-            offset_left_px = self.out_cfg.get("weekly_heading_level_1_offset_left_px", 30)
-            offset_top_px = self.out_cfg.get("weekly_heading_level_1_offset_top_px", 20)
-            font_size = self.out_cfg.get("weekly_heading_level_1_font_size_px", 18)
-            text_color = self.out_cfg.get("weekly_heading_level_1_text_color", "rgb(77, 12, 12)")
-            line_height_px = self.out_cfg.get("weekly_heading_level_1_line_height_px", 30)
-            font_weight = self.out_cfg.get("weekly_heading_level_1_font_weight", 400)
-            text_align = self.out_cfg.get("weekly_heading_level_1_text_align", "center")
-            outer_margin_horizontal = self.out_cfg.get("weekly_heading_level_1_outer_margin_horizontal_css", "auto")
-            padding = self.out_cfg.get("weekly_heading_level_1_padding_css", "0")
-            background_margin = self.out_cfg.get("weekly_heading_level_1_background_margin_css", "0 auto")
-            background_size = self.out_cfg.get("weekly_heading_level_1_background_size", "100% 100%")
-            background_repeat = self.out_cfg.get("weekly_heading_level_1_background_repeat", "no-repeat")
-            background_position = self.out_cfg.get("weekly_heading_level_1_background_position", "center")
-            text_margin_right = self.out_cfg.get("weekly_heading_level_1_text_margin_right_css", "0")
-            text_margin_bottom = self.out_cfg.get("weekly_heading_level_1_text_margin_bottom_css", "0")
-            # 背景框用 min-height 而非固定 height：标题折成两行时框随内容撑高，不按
-            # overflow:hidden 裁掉第二行（《内容排版规范》1.5.2 内容溢出容器）。
-            return (
-                spacer +
-                f'<section style="margin:{margin_top}em {outer_margin_horizontal} '
-                f'{margin_bottom_l1}em {outer_margin_horizontal}; padding:{padding}; '
-                f'text-indent:{text_indent}; text-align:{text_align}; '
-                f'max-width:100%; box-sizing:border-box;">'
-                f'<section style="display:inline-block; width:{width_px}px; max-width:100%; '
-                f'min-height:{height_px}px; margin:{background_margin}; padding:{padding}; '
-                f'overflow:hidden; background-image:url({bg_url}); background-size:{background_size}; '
-                f'background-repeat:{background_repeat}; background-position:{background_position}; box-sizing:border-box;">'
-                f'<section style="margin:{offset_top_px}px {text_margin_right} {text_margin_bottom} '
-                f'{offset_left_px}px; padding:{padding}; '
-                f'width:{text_width_px}px; max-width:calc(100% - {offset_left_px}px); '
-                f'min-height:{text_height_px}px; color:{text_color}; font-size:{font_size}px; '
-                f'font-family:{font_family}; font-weight:{font_weight}; text-align:{text_align}; '
-                f'line-height:{line_height_px}px; box-sizing:border-box; overflow-wrap:break-word; '
-                f'word-break:break-word; white-space:normal;">{heading_text}</section>'
-                f'</section>'
-                f'</section>'
-            )
+            return spacer + self._render_weekly_heading_l1(
+                heading_text, margin_top, margin_bottom_l1, font_family, text_indent)
 
         if level == 1:
             font_size = self.out_cfg.get("heading_level_1_font_size_px", 17)

@@ -162,46 +162,130 @@ def detect_kind_from_docx(root: Path, source: Path):
     return classify(parts[0], parts[1], bool(engine.extract_docx_heading_outline(source, body_matching(root))))
 
 
-def detect_kind_with_word(root: Path, word, source: Path) -> str:
-    """.doc 走 Word：读页眉与标题控件，再用 Find 判断是否存在【正文】标题样式。"""
-    document = word.open_document(source)
+def _exported_docx_signals(root: Path, word, source: Path):
+    """用 Word 把 .doc 另存为临时 .docx，读出（页眉文字列表, 标题控件文字列表, 有无顶层【正文】标题）。
+
+    导出或读取失败时返回 None。临时 .docx 写在 tempfile.gettempdir()（转换期间是本次
+    转换的私有临时目录）下，返回前删除。"""
+    probe = Path(tempfile.gettempdir()) / f"detect_probe_{os.getpid()}.docx"
     try:
-        headers_text, titles_text = [], []
-        sections = document.Sections
-        for index in range(1, min(int(sections.Count), 3) + 1):
-            headers = sections(index).Headers
-            for which in (1, 2, 3):
-                try:
-                    headers_text.append(str(headers(which).Range.Text))
-                except Exception:
-                    pass
-        try:
-            controls = document.ContentControls
-            for index in range(1, int(controls.Count) + 1):
-                control = controls(index)
-                if str(control.Tag) in TITLE_TAGS:
-                    titles_text.append(str(control.Range.Text))
-        except Exception:
-            pass
-        found = False
-        for name in body_heading_styles(root):
-            try:
-                finder = document.Content.Find
-                finder.ClearFormatting()
-                finder.Text = ""
-                finder.Format = True
-                finder.Style = name
-                found = bool(finder.Execute())
-            except Exception:
-                found = False
-            if found:
-                break
-        return classify(headers_text, titles_text, found)
+        word.export_docx(source, probe)
+        parts = docx_parts(probe)
+        if parts is None:
+            return None
+        has_headings = bool(engine.extract_docx_heading_outline(probe, body_matching(root)))
+        return parts[0], parts[1], has_headings
+    except Exception as error:
+        print(f"  [detect] .doc 另存为 .docx 失败，改用 Word 直接读取：{type(error).__name__}: {error}")
+        return None
     finally:
         try:
-            document.Close(0)
+            probe.unlink(missing_ok=True)
+        except OSError as error:
+            # 删不掉时（Word 未及时释放）随转换临时目录一并清理，不影响识别
+            print(f"  [detect] 临时 .docx 未能删除：{type(error).__name__}: {error}")
+
+
+def detect_kind_with_word(root: Path, word, source: Path):
+    """.doc 的类型识别：先用 Word 另存为临时 .docx，按与 .docx 相同的包内结构判定；
+    导出失败时退回 Word COM 读取（_detect_kind_via_com）。
+
+    导出的 .docx 只在顶层段落里找【正文】标题，旧 .doc 把标题放在表格里时找不到；
+    此时（且不是周报）再用 Word 的 Find 复核一次，找到则按深度框架提取。
+    返回（提取框架, 标题类型）；COM 兜底也读不到任何类型信号时抛 RuntimeError。"""
+    signals = _exported_docx_signals(root, word, source)
+    if signals is None:
+        return _detect_kind_via_com(root, word, source)
+    headers, titles, has_headings = signals
+    framework, title_kind = classify(headers, titles, has_headings)
+    if framework != "weekly" and not has_headings and _word_finds_body_headings(root, word, source):
+        return classify(headers, titles, True)
+    return framework, title_kind
+
+
+def _word_finds_body_headings(root: Path, word, source: Path) -> bool:
+    """用 Word 打开 source，按【正文】标题样式查找。打开失败按没有找到处理，保留已有判定。"""
+    try:
+        document = word.open_document(source)
+    except Exception as error:
+        print(f"  [detect] Word 打开 .doc 复核正文标题失败，沿用 .docx 判定：{type(error).__name__}: {error}")
+        return False
+    try:
+        return _com_has_body_headings(document, root)
+    finally:
+        _close_without_saving(document)
+
+
+def _com_has_body_headings(document, root: Path) -> bool:
+    """document 中是否有任一【正文】标题样式的段落（Word 的 Find，含表格内）。单个样式查找出错按未找到。"""
+    for name in body_heading_styles(root):
+        try:
+            finder = document.Content.Find
+            finder.ClearFormatting()
+            finder.Text = ""
+            finder.Format = True
+            finder.Style = name
+            if finder.Execute():
+                return True
         except Exception:
-            pass
+            continue
+    return False
+
+
+def _close_without_saving(document) -> None:
+    try:
+        document.Close(0)
+    except Exception:
+        pass
+
+
+def _com_header_texts(document):
+    """前 3 节的页眉文字，返回（文字列表, 节集合是否整体读取失败）。单个页眉读取出错时按没有该页眉处理。"""
+    texts = []
+    try:
+        sections = document.Sections
+        count = min(int(sections.Count), 3)
+    except Exception:
+        return texts, True
+    for index in range(1, count + 1):
+        for which in (1, 2, 3):
+            try:
+                texts.append(str(sections(index).Headers(which).Range.Text))
+            except Exception:
+                pass
+    return texts, False
+
+
+def _com_title_texts(document) -> list:
+    """标题控件（TITLE_TAGS）的文字。控件集合读取出错时按没有标题控件处理。"""
+    titles = []
+    try:
+        controls = document.ContentControls
+        for index in range(1, int(controls.Count) + 1):
+            control = controls(index)
+            if str(control.Tag) in TITLE_TAGS:
+                titles.append(str(control.Range.Text))
+    except Exception:
+        pass
+    return titles
+
+
+def _detect_kind_via_com(root: Path, word, source: Path):
+    """.doc 走 Word：读页眉与标题控件，再用 Find 判断是否存在【正文】标题样式。
+
+    COM 读取出错的部分按没有内容处理。旧模板把页眉画在文本框里时这里读到空串，
+    所以只作为导出 .docx 失败时的兜底。页眉整体读取失败且标题控件、正文标题都没有时
+    无从区分报告类型，抛 RuntimeError 请用户手动选择，不默认按点评处理。"""
+    document = word.open_document(source)
+    try:
+        headers_text, headers_failed = _com_header_texts(document)
+        titles_text = _com_title_texts(document)
+        found = _com_has_body_headings(document, root)
+        if headers_failed and not "".join(titles_text).strip() and not found:
+            raise RuntimeError("自动识别 .doc 报告类型失败，请手动选择报告类型后重试。")
+        return classify(headers_text, titles_text, found)
+    finally:
+        _close_without_saving(document)
 
 
 def apply_detection(detected, toc: bool, progress):
