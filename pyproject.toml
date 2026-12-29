@@ -1,0 +1,164 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "report-to-wechat"
+version = "4.0.0"
+description = "Soochow report workbench converting Word, PDF and PPT reports into WeChat Official Account HTML."
+requires-python = ">=3.12"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+extend-exclude = [
+    ".build-venv",
+    ".build-output",
+    "release",
+    "shell",
+    "tests/real-parity",
+    "tests/wechat_compliance_check.py",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "B",
+    "BLE",
+    "S101",
+    "S110",
+    "S113",
+    "S608",
+    "T20",
+    "ASYNC",
+    "RUF006",
+    "FBT001",
+    "FBT002",
+    "ERA001",
+    "PGH003",
+    "ANN401",
+    "PLR0913",
+]
+ignore = ["E501"]
+
+[tool.ruff.lint.pylint]
+max-args = 5
+
+[tool.ruff.lint.per-file-ignores]
+"src/report_to_wechat/app/cli.py" = ["T20"]
+"src/report_to_wechat/app/worker_cli.py" = ["T20"]
+"packaging/*.py" = ["T20"]
+"tools/*.py" = ["T20"]
+"tests/**" = ["PLR0913", "FBT001", "FBT002", "S101"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+files = ["src/report_to_wechat", "packaging"]
+strict = true
+disallow_any_explicit = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+
+[tool.importlinter]
+root_packages = ["report_to_wechat", "tests"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Architecture layers: app -> adapters -> domain"
+type = "layers"
+layers = [
+    "report_to_wechat.app",
+    "report_to_wechat.adapters",
+    "report_to_wechat.domain",
+]
+ignore_imports = [
+    "report_to_wechat.adapters.** -> report_to_wechat.app.ports",
+]
+unmatched_ignore_imports_alerting = "none"
+
+[[tool.importlinter.contracts]]
+name = "Ports must not depend on adapters or composition"
+type = "forbidden"
+source_modules = [
+    "report_to_wechat.app.ports",
+]
+forbidden_modules = [
+    "report_to_wechat.adapters",
+    "report_to_wechat.app.composition",
+]
+
+[[tool.importlinter.contracts]]
+name = "Word pipeline must not import Windows Word COM adapter"
+type = "forbidden"
+source_modules = [
+    "report_to_wechat.app.word_pipeline",
+]
+forbidden_modules = [
+    "report_to_wechat.adapters.word_win_com",
+]
+
+[[tool.importlinter.contracts]]
+name = "Acyclic domain siblings"
+type = "acyclic_siblings"
+ancestors = [
+    "report_to_wechat.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Acyclic adapter siblings"
+type = "acyclic_siblings"
+ancestors = [
+    "report_to_wechat.adapters",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain purity: no adapters, app, UI, or I/O frameworks"
+type = "forbidden"
+source_modules = [
+    "report_to_wechat.domain",
+]
+forbidden_modules = [
+    "report_to_wechat.adapters",
+    "report_to_wechat.app",
+    "bs4",
+    "PIL",
+    "docx",
+    "pypdfium2",
+    "lxml",
+    "win32com",
+    "pythoncom",
+    "pywintypes",
+    "winreg",
+    "ctypes",
+    "pathlib",
+    "subprocess",
+    "socket",
+    "urllib",
+    "http",
+    "webbrowser",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = [
+    "tests/domain",
+    "tests/contracts",
+    "tests/adapters",
+    "tests/integration",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src/report_to_wechat", "packaging"]
+
+[tool.coverage.report]
+exclude_also = [
+    "assert_never\\(",
+    "if TYPE_CHECKING:",
+]
+show_missing = true

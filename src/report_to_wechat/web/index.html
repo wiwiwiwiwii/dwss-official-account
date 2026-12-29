@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="renderer" content="webkit"><meta name="force-rendering" content="webkit"><meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>报告转公众号 · 本地工作台</title>
+<link rel="icon" href="app-icon.ico">
+<style>
+:root{color-scheme:light;--ink:#203c35;--muted:#6c7c75;--line:#dce5df;--paper:#fff;--green:#266550;--pale:#edf4ee;--red:#a93c34}*{box-sizing:border-box}body{margin:0;background:#f4f6f1;color:var(--ink);font:15px/1.65 "Microsoft YaHei","PingFang SC",sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.48}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #b3c8a5;outline-offset:3px}button{border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:9px 16px}button:hover:not(:disabled){border-color:#89a893;background:#f4f8f3}.primary{background:var(--green);border-color:var(--green);color:white}.primary:hover:not(:disabled){background:#1b513f;color:white}.small{font-size:13px;padding:5px 11px}.quiet{background:transparent}.shell{max-width:880px;margin:auto;padding:30px 36px 44px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-bottom:25px;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px}.mark{width:39px;height:39px;background:var(--green);border-radius:11px;color:white;display:grid;place-items:center;font-size:22px;font-weight:600;flex:none}.brand strong{font-size:17px;letter-spacing:.5px}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:1.4px}
+.brand small.tagline{font-size:12px;letter-spacing:.6px;margin-top:3px}.brand-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.header-actions{display:flex;align-items:center;gap:15px}.intro{padding:22px 0}.intro p{margin:0;color:var(--muted)}.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:25px;margin-bottom:20px}.step-title{display:flex;align-items:center;gap:10px;margin-bottom:17px}h2{font-size:16px;margin:0;font-weight:600}.step{display:grid;place-items:center;width:25px;height:25px;background:var(--pale);border-radius:7px;color:#5c7868;font-size:12px}.step-title .sub{margin-left:auto;color:var(--muted);font-size:12px}.drop{background:#f7faf6;border:1px dashed #a8beb0;border-radius:12px;padding:27px 18px;text-align:center;transition:.15s}.drop.drag{background:#e5f1e5;border-color:var(--green);box-shadow:0 0 0 3px #eaf1e7}.file-icon{width:34px;height:40px;margin:0 auto 10px;border:1.5px solid #7f9b89;border-radius:5px;position:relative}.file-icon:after{content:"";position:absolute;left:8px;right:8px;top:13px;height:9px;border-top:1px solid #7f9b89;border-bottom:1px solid #7f9b89}.drop p{margin:0 0 4px}.hint{font-size:12px;color:var(--muted)}.drop button{margin-top:12px}.path-entry{display:flex;gap:8px;margin-top:13px}.path-entry button{flex:none;white-space:nowrap}input[type=text]{min-width:0;flex:1;width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff;color:var(--ink);font-size:13px}input[type=text]:disabled{opacity:.48;background:#f6f8f4}.files{padding:0;margin:15px 0 0;list-style:none;max-height:235px;overflow:auto}.files li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #edf0eb}.file-label{min-width:0;flex:1}.file-label strong{display:block;font-size:13px;font-weight:500;overflow-wrap:anywhere}.file-label small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.remove{padding:3px 9px;border:0;color:var(--muted);font-size:18px}.error{color:var(--red);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.hidden{display:none!important}.mode-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.mode{position:relative;display:block;text-align:left;padding:15px 13px;background:white;border:1px solid var(--line);border-radius:10px;cursor:pointer}.mode.selected{border-color:var(--green);background:#f0f6ee;box-shadow:inset 0 0 0 1px var(--green)}.mode input{position:absolute;right:10px;top:10px;accent-color:var(--green)}.mode strong{display:block;font-size:14px;padding-right:13px;font-weight:500}.mode span{display:block;color:var(--muted);font-size:11px;margin-top:5px}.mode .rec{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#e6efe9;color:var(--green);font-size:11px;font-weight:600;line-height:1.5;vertical-align:1px}.advanced{margin-top:17px;border-top:1px solid #eef1ed;padding:16px 0;font-size:13px}.advanced summary{cursor:pointer;color:#577364}.checks{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0}.checks label,.toc{display:flex;align-items:center;gap:6px;font-size:13px}.checks input,.toc input{accent-color:var(--green)}.toc{margin-top:15px}.action-card{display:flex;flex-direction:column;align-items:stretch;gap:5px;margin-bottom:20px}.action-card p{margin:0;font-size:12px;color:var(--muted);text-align:center}.recover-line{display:flex;justify-content:flex-end;gap:8px;font-size:12px}.recover-line:not(:has(:not(.hidden))){display:none}.action-card #jobError:empty{display:none}#convert{width:100%;padding:15px 23px;white-space:nowrap}.env-strip{padding:14px 20px}.env-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.env-summary{font-size:13px;display:flex;align-items:center;gap:8px}.env-summary:before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#b3bdb6}.env-summary.ok:before{background:#5b956f}.env-summary.missing:before{background:#c58c54}.env-summary.unknown:before{background:#9aa79c}.env-buttons{display:flex;gap:7px}.dependency{display:flex;gap:8px;margin:15px 0 0;font-size:12px}.dependency .dot{flex:none;width:7px;height:7px;margin-top:7px;border-radius:50%;background:#b3bdb6}.dependency.missing .dot{background:#c58c54}.dependency strong{display:block;font-size:13px;font-weight:500}.dependency small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}.guide{font-size:12px;color:var(--muted)}.guide p{margin:12px 0 0}a{color:var(--green);text-decoration:underline;text-underline-offset:3px}.log{max-height:155px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f4;padding:11px;border-radius:8px;font:11px/1.7 Consolas,"Microsoft YaHei",monospace}footer{font-size:11px;color:#8a978c;padding-top:8px;text-align:center}.stopped{border-color:#bdcec0}
+.update-pill{padding:1px 8px;border:1px solid var(--green);border-radius:9px;background:#f0f6ee;font-size:11px;color:var(--green);line-height:1.6;white-space:nowrap}.update-pill:hover:not(:disabled){background:#e5f0e1;border-color:var(--green)}
+.check-update-btn{padding:1px 6px;border:none;background:transparent;color:var(--muted);font-size:11px;line-height:1.6;white-space:nowrap;border-radius:6px}.check-update-btn:hover:not(:disabled){background:#eef3ee;color:var(--green);box-shadow:none}
+.update-hint{font-size:11px;color:var(--muted);white-space:nowrap}
+.update-bar{background:var(--paper);border:1px solid #b8d0c0;border-radius:14px;padding:14px 18px;margin-top:16px;font-size:13px}.update-bar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.update-notes{margin:8px 0 0;padding:9px 12px;border-radius:8px;background:#f7faf6;border:1px solid #e6eee8;color:var(--ink);font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:auto}.update-progress{margin-top:10px}.update-progress progress{display:block;width:100%;height:7px;accent-color:var(--green);margin-bottom:5px}.update-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}.update-link{display:inline-block;padding:5px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--green);text-decoration:none;font-size:13px}.update-link:hover{border-color:#89a893;background:#f4f8f3}
+.dependency.ok .dot{background:transparent;width:12px;height:12px;margin-top:3px}.dependency.ok .dot:after{content:'✓';color:#438061;font-size:14px;font-weight:bold}
+.dependency.unknown .dot{background:transparent;width:12px;height:12px;margin-top:3px}.dependency.unknown .dot:after{content:'?';color:#9aa79c;font-size:13px;font-weight:bold}.dependency.unknown strong{color:var(--muted)}
+.install-progress{margin-top:16px;font-size:12px}.install-steps{display:flex;gap:15px;margin-bottom:8px;color:var(--muted)}.install-steps .current{color:var(--green);font-weight:600}.install-steps .complete{color:var(--green)}.install-progress progress{display:block;width:100%;height:8px;accent-color:var(--green);margin:10px 0}.spinner{display:inline-block;width:12px;height:12px;margin-right:7px;border:2px solid #d8e5dc;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}@keyframes spin{to{transform:rotate(360deg)}}
+button{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease}button:hover:not(:disabled){box-shadow:0 2px 5px #203c350d}@media(prefers-reduced-motion:reduce){button{transition:none}.spinner{animation-duration:1.6s}}
+.program-credit{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;font-family:inherit;color:rgba(35,39,42,.55);font-weight:400}.program-credit>span{white-space:nowrap}.program-credit .author{margin:0 .55em;color:#202225;font-size:1.08em;font-weight:600;font-style:normal;letter-spacing:.28em;line-height:1}
+.mode{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease}.mode:hover:has(input:not(:disabled)){background:#f4f8f3;border-color:#89a893;box-shadow:0 2px 5px #203c350d}.mode.selected:hover:has(input:not(:disabled)){background:#e5f0e1;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green),0 2px 5px #203c350d}@media(prefers-reduced-motion:reduce){.mode{transition:none}}
+.title-example{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:#f7faf6;color:var(--ink);font-size:13px;line-height:1.8;overflow-wrap:anywhere}.example-label{font-weight:500;margin-bottom:5px}
+.mode.unavailable{opacity:.45;cursor:not-allowed}
+@media (forced-colors:active){.mode.selected{outline:2px solid Highlight;outline-offset:-2px}.drop.drag{outline:2px solid Highlight}.update-pill{border-color:Highlight}}
+@media(max-width:850px){.shell{padding:22px}.intro{padding-top:22px}}
+@media(max-width:560px){.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.shell{padding:18px 14px}.header-actions{gap:7px}.card{padding:18px}.mode{padding:15px 9px}.mode span{font-size:10px}.step-title .sub{font-size:10px}.path-entry button{padding:9px}.intro p{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="legacy-browser" style="display:none;padding:14px 18px;background:#fff4e5;border-bottom:1px solid #e7c28b;color:#5b3a12;font-size:14px;line-height:1.7"></div>
+<script>window.modernEngine=({})?.probe??true;</script>
+<script>/* ES5：旧内核或双核浏览器的兼容模式解析不了上一行与主脚本，提示换浏览器而不是留一个点了没反应的页面 */
+(function(){var ok=window.modernEngine===true&&!!(window.fetch&&window.Promise);
+if(ok)return;var box=document.getElementById("legacy-browser");
+box.innerHTML="当前浏览器版本过旧或处于兼容模式，工作台无法运行。请切换到极速模式，或用 Microsoft Edge、Chrome、Firefox 打开这个地址（若已打不开，请重新运行程序）：<br><b></b>";
+box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.href));box.style.display="block";})();
+</script>
+<div class="shell">
+<header><div class="brand"><div class="mark" aria-hidden="true">文</div><div><div class="brand-title-row"><strong>报告转公众号</strong><span id="version" style="display:inline-block;font-size:11px;color:var(--muted);white-space:nowrap">{{APP_VERSION}}</span><button id="update" type="button" class="update-pill hidden" aria-expanded="false" aria-controls="updateBar"></button><button id="checkUpdate" type="button" class="check-update-btn">检查更新</button><span id="checkUpdateHint" class="update-hint hidden" role="status"></span></div><small class="tagline">东吴研报模板 · Word / PPT 一键转公众号</small></div></div><div class="header-actions"><a id="lastJobTop" class="small primary hidden" style="display:inline-block;text-decoration:none;border:1px solid var(--green);border-radius:9px"></a><button id="shutdown" class="quiet small">关闭工作台</button></div></header>
+<section id="updateBar" class="update-bar hidden" aria-live="polite">
+  <div class="update-bar-head"><strong id="updateTitle"></strong><span id="updateMeta" class="hint"></span></div>
+  <div id="updateNotes" class="update-notes hidden"></div>
+  <div id="updateProgressWrap" class="update-progress hidden"><progress id="updateProgress" aria-label="更新下载进度"></progress><div id="updateProgressText" class="hint"></div></div>
+  <div id="updateError" class="error hidden" role="alert"></div>
+  <div class="update-actions">
+    <button id="updateNow" type="button" class="small primary">立即更新</button>
+    <a id="updateRelease" class="small update-link hidden" target="_blank" rel="noopener noreferrer">前往发布页 ↗</a>
+    <button id="updateSkip" type="button" class="small quiet">暂不提示</button>
+    <button id="updateClose" type="button" class="small quiet">收起</button>
+  </div>
+</section>
+<section class="intro"><p>导入 <span id="introFormats">Word、PDF 或 PPT</span> 报告，选择提取方式，生成后本页跳转到结果页预览并复制。</p></section>
+<div id="stopped" class="card stopped hidden" role="status">工作台已关闭，本次临时结果将被清理。再次使用时，请重新运行启动程序。</div>
+<main id="workspace">
+<div class="card env-strip"><div class="env-head"><span id="envSummary" class="env-summary">正在检查运行环境…</span><span class="env-buttons"><button id="refresh" class="small quiet">重新检查</button><button id="install" class="small hidden">安装缺失依赖</button></span></div><div id="envNote" class="hint hidden"></div><div id="dependencies" class="hidden"></div><div id="dependencyError" class="error" role="alert"></div><div id="installProgress" class="install-progress hidden" role="status" aria-live="polite"><div class="install-steps"><span id="downloadStep">1 下载依赖</span><span id="installStep">2 安装依赖</span></div><progress id="downloadProgress" aria-label="正在下载依赖"></progress><div><span id="installSpinner" class="spinner" aria-hidden="true"></span><span id="installPhase"></span></div></div><details id="installDetails" class="hidden"><summary class="hint">安装详情</summary><pre id="installLog" class="log hidden"></pre></details></div>
+<section class="card"><div class="step-title"><span class="step">01</span><h2>添加报告</h2><span class="sub" id="formatsHint">支持 Word、PDF、PPT，可批量添加</span></div>
+<div class="drop" id="drop"><div class="file-icon" aria-hidden="true"></div><p>将报告拖到这里</p><div class="hint">文件仅在本地处理，不会上传云端</div><button id="choose" class="small">选择文件</button><input id="picker" type="file" accept=".doc,.docx,.pdf,.ppt,.pptx" multiple hidden></div>
+<div class="path-entry"><textarea id="path" rows="2" aria-label="文件路径" placeholder="或在此粘贴文件路径，支持带引号路径；多份文件每行一条" style="width:100%;min-width:0;resize:vertical;border:1px solid #dce5df;border-radius:9px;padding:10px 12px;font:13px/1.6 Microsoft YaHei,sans-serif"></textarea><button id="addPath">添加路径</button></div>
+<ul class="files" id="files" aria-label="已添加报告"></ul><div id="inputError" class="error" role="alert"></div>
+<p id="selection" class="hint" style="margin:6px 0 0">尚未添加报告</p>
+</section>
+<section class="card"><div class="step-title"><span class="step">02</span><h2>选择报告类型</h2><span class="sub" id="modeLabel">自动识别报告类型</span></div>
+<div class="mode-grid">
+<label class="mode selected"><input type="radio" name="preset" value="auto" checked><strong>自动<small class="rec">推荐</small></strong><span>逐份识别报告类型</span></label>
+<label class="mode"><input type="radio" name="preset" value="summary"><strong>点评</strong><span>仅提取报告摘要</span></label>
+<label class="mode"><input type="radio" name="preset" value="depth"><strong>深度</strong><span>摘要+目录+正文</span></label>
+<label class="mode"><input type="radio" name="preset" value="weekly"><strong>周报</strong><span>仅周报正文</span></label>
+<label class="mode"><input type="radio" name="preset" value="slides"><strong id="slidesName">PPT</strong><span id="slidesCaption">PDF / PPT 逐页转图片</span></label>
+</div>
+<label class="toc" title="深度：保留正文末尾的三表区块；点评：把文末三表附在摘要之后"><input type="checkbox" id="forecastTables" {{FORECAST_TABLES}}>输出文末盈利预测三表</label>
+<details class="advanced"><summary>更多设置</summary>
+<div class="checks"><label><input type="checkbox" data-mode="summary">摘要</label><label><input type="checkbox" data-mode="body">正文</label><label><input type="checkbox" data-mode="weekly">周报</label></div>
+<label class="toc"><input type="checkbox" id="toc">保留内容目录图</label>
+<label style="display:block;margin-top:14px">标题样式 <select id="titleStyle" style="margin-left:8px;padding:6px 10px;border:1px solid #dce5df;border-radius:7px;background:white;color:#203c35"><option value="自动">跟随识别结果</option><option value="点评">点评标题</option><option value="深度">深度标题</option><option value="周报">周报标题</option></select></label>
+<label style="display:flex;align-items:center;gap:12px;margin-top:12px">标题前缀 <input id="titlePrefix" type="text" value="{{TITLE_PREFIX}}" maxlength="100" style="max-width:230px" autocomplete="off"></label>
+<div class="checks" style="margin:14px 0 0;align-items:center">
+<label><input type="checkbox" id="titleSubtitle" {{TITLE_INCLUDE_SUBTITLE}}>副标题</label>
+<label style="gap:8px">副标题分隔符 <input id="subtitleSep" type="text" value="{{TITLE_SUBTITLE_SEP}}" maxlength="10" style="max-width:64px;padding:6px 8px" autocomplete="off"></label>
+<label><input type="checkbox" id="titleType" {{TITLE_INCLUDE_TYPE}}>报告类型</label>
+<label style="gap:8px">类型分隔符 <input id="typeSep" type="text" value="{{TITLE_TYPE_SEP}}" maxlength="10" style="max-width:64px;padding:6px 8px" autocomplete="off"></label>
+</div>
+<div class="title-example"><div class="example-label">效果示例：</div><div id="titleExample">{{TITLE_PREFIX}}[副标题] | [报告类型]：[报告标题]</div></div>
+</details>
+</section>
+<section class="action-card" aria-live="polite"><button id="convert" class="primary" disabled>生成微信文章 ↗</button><div id="jobError" class="error" role="alert"></div><p class="recover-line"><span id="progressTitle" class="hidden"></span><a id="lastJob" class="hidden"></a></p></section>
+<section class="card guide"><details><summary style="cursor:pointer;color:#577364;text-decoration:underline;text-underline-offset:3px">说明</summary>
+<ol style="margin:12px 0 0;padding-left:20px;line-height:2">
+<li>标准 .docx 点评无需安装 Word 即可直接转换；正文、周报、.doc 文件与文末盈利预测三表需要本机安装并可正常使用的 Microsoft Word 桌面版（macOS 转换 Word 正文或 .doc 时可能会短暂打开后台文档窗口，完成后自动关闭）。</li>
+<li>PDF 与 PPT 报告逐页转成图片（正文不可编辑），标题取自首页；.ppt/.pptx 需要本机 PowerPoint 桌面版，PDF 不需要。自动模式按文件格式识别。</li>
+<li>匹配 2026 标准研报模板，正文标题须使用【正文】一级/二级/三级 Word 样式（手工输入的标题编号不识别）；模板更新或写作格式不标准时可能出错，发布前请在公众号编辑器中核对内容起止、文字、图表及来源。</li>
+<li>图表清晰度上限为 220 PPI 导出；大图或对清晰度要求较高的图请人工检查，转换无法提高源图清晰度。</li>
+<li>「输出文末盈利预测三表」默认不勾选：勾选后深度报告保留正文末尾的“XX三大财务预测表”区块，点评报告则把该区块附在摘要之后（多跑一遍正文转换，耗时相应增加）。</li>
+<li>单批最多 30 份，单份最多 100 MB。</li>
+<li>启动时向 GitHub 查一次有无新版本，只发版本号、不含任何文档内容；有新版时左上角出现更新提示，可校验签名后原地更新或前往发布页下载。</li>
+</ol></details></section>
+</main><footer class="program-credit"><span>Programmed by</span> <span class="author">阳靖</span> <span>with Opus 5.5</span></footer>
+</div>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const inputs = [];
+  let active = false, stopped = false, ready = false, installRunning = false, statusTimer, reportType = '自动', tocEnabled = true, titleStyleManual = false, manualErrorUntil = 0;
+  let extractionModes = [], forecastTablesEnabled = $('forecastTables').checked;
+  const client = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+  const autoPreset = () => document.querySelector('[name=preset][value=auto]').checked;
+  const slidesPreset = () => document.querySelector('[name=preset][value=slides]').checked;
+  const modes = () => autoPreset() ? ['auto'] : slidesPreset() ? ['slides'] : extractionModes;
+  const message = (id, text) => { $(id).textContent = text || ''; };
+  const isMac = /Mac/i.test(navigator.platform) || /Macintosh/i.test(navigator.userAgent);
+  const UPLOAD_CONCURRENCY = 3;
+
+  function openExternalUrl(url) {
+    if (!url || !/^https:\/\//i.test(url)) return;
+    if (window.__r2wxShell && typeof window.__r2wxShell.openExternal === 'function') {
+      window.__r2wxShell.openExternal(url).catch(() => { window.open(url, '_blank', 'noopener,noreferrer'); });
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+  function hasShellUpdater() {
+    return !!(window.__r2wxShell && typeof window.__r2wxShell.applyUpdate === 'function');
+  }
+
+  async function api(path, options = {}) {
+    const response = await fetch(new URL(path, location.href), {cache:'no-store', ...options});
+    const raw = await response.text();
+    let data;
+    try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error(`服务返回了无法识别的响应（${response.status}）`); }
+    if (!response.ok) throw new Error(data.error || `请求失败（${response.status}）`);
+    return data;
+  }
+  const post = (path, data) => api(path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+
+  // 本机 Office 情况：true 就绪、false 未检测到、null 未知（环境检查未完成时不按缺失处理）
+  function office() {
+    const state = kind => {const row = lastDependencies.find(item => item.needed_for === kind); return row ? !!row.ok : null;};
+    return {word: state('word'), ppt: state('ppt')};
+  }
+  // 缺哪一项就不收哪种格式：缺 Word 仅拒收 .doc（标准 .docx 点评无需 Word），缺 PowerPoint 不收 .ppt/.pptx；PDF 不需要 Office
+  function acceptedSuffix(name) {
+    const {word, ppt} = office();
+    if (/\.doc$/i.test(name)) return word !== false;
+    if (/\.docx$/i.test(name)) return true;
+    if (/\.pptx?$/i.test(name)) return ppt !== false;
+    return /\.pdf$/i.test(name);
+  }
+  function officeRejectNote() {
+    const {word, ppt} = office(), parts = [];
+    const wordNote = lastDependencies.find(item => item.needed_for === 'word' && item.note)?.note;
+    if (word === false) parts.push(wordNote ? `${wordNote}，不能添加 .doc` : '未检测到 Word，不能添加 .doc（标准 .docx 点评无需 Word）');
+    if (ppt === false) parts.push('未检测到 PowerPoint，不能添加 .ppt/.pptx（可先在装有 PowerPoint 的电脑上导出 PDF）');
+    return parts.join('；');
+  }
+  function renderOffice() {
+    const {word, ppt} = office();
+    for (const value of ['depth','weekly'])
+      document.querySelector(`[name=preset][value=${value}]`).closest('.mode').classList.toggle('unavailable', word === false);
+    document.querySelector('[name=preset][value=summary]').closest('.mode').classList.remove('unavailable');
+    const checked = document.querySelector('[name=preset]:checked');
+    if (word === false && (checked ? ['depth','weekly'].includes(checked.value) : extractionModes.some(m => m === 'body' || m === 'weekly'))) {
+      const auto = document.querySelector('[name=preset][value=auto]'); auto.checked = true; auto.onchange();
+    }
+    $('slidesName').textContent = ppt === false ? 'PDF' : 'PPT';
+    $('slidesCaption').textContent = ppt === false ? 'PDF 逐页转图片' : 'PDF / PPT 逐页转图片';
+    const formats = [word === false ? '.docx 点评' : 'Word', 'PDF', ppt !== false && 'PPT'].filter(Boolean);
+    $('formatsHint').textContent = `支持 ${formats.join('、')}，可批量添加`;
+    $('introFormats').textContent = formats.length > 1 ? `${formats.slice(0, -1).join('、')} 或 ${formats[formats.length - 1]}` : formats[0];
+    $('picker').accept = [word !== false && '.doc', '.docx', '.pdf', ppt !== false && '.ppt,.pptx'].filter(Boolean).join(',');
+    updateModes(document.querySelector('[name=preset]:checked')?.value || '', true);
+  }
+  function officeBlock() {
+    const hasDoc = inputs.some(item => /\.doc$/i.test(item.name));
+    const hasDocx = inputs.some(item => /\.docx$/i.test(item.name));
+    const hasWord = hasDoc || hasDocx;
+    const activeModes = modes();
+    const needsNativeWord = hasDoc || (hasWord && (activeModes.some(m => m === 'body' || m === 'weekly') || (!slidesPreset() && !$('forecastTables').disabled && forecastTablesEnabled)));
+    const need = {word: needsNativeWord, ppt: inputs.some(item => /\.pptx?$/i.test(item.name))};
+    const missing = lastDependencies.filter(item => item.needed_for && !item.ok && need[item.needed_for]);
+    const noted = missing.filter(item => item.note), plain = missing.filter(item => !item.note);
+    return [...noted.map(item => item.note),
+            plain.length && `未检测到 ${plain.map(item => item.name).join('、')}，无法转换其中的${plain.map(item => item.needed_for === 'word' ? '正文、周报、.doc 或文末三表（标准 .docx 点评无需 Word）' : ' .ppt/.pptx').join('与')}`].filter(Boolean).join('；');
+  }
+  function controls() {
+    const noWord = office().word === false;
+    for (const el of document.querySelectorAll('#choose,#picker,#addPath,#path,[name=preset],#titleStyle,#titlePrefix,#titleSubtitle,#titleType,.remove')) el.disabled = active || stopped;
+    for (const value of ['depth','weekly']) document.querySelector(`[name=preset][value=${value}]`).disabled = active || stopped || noWord;
+    for (const el of document.querySelectorAll('[data-mode]')) {
+      const needsWord = el.dataset.mode === 'body' || el.dataset.mode === 'weekly';
+      el.disabled = active || stopped || slidesPreset() || (noWord && needsWord);
+      el.checked = !el.disabled && extractionModes.includes(el.dataset.mode);
+    }
+    $('toc').disabled = $('forecastTables').disabled = active || stopped || slidesPreset() || noWord;
+    $('toc').checked = !$('toc').disabled && tocEnabled;
+    $('forecastTables').checked = !$('forecastTables').disabled && forecastTablesEnabled;
+    const block = ready ? officeBlock() : '';
+    $('convert').disabled = stopped || active || !ready || !!block || !inputs.length || !modes().length || installRunning;
+    $('selection').textContent = inputs.length ? `已添加 ${inputs.length} 份报告${!ready ? ' · 请先完成环境检查' : block ? ' · ' + block : ''}` : '尚未添加报告';
+    $('convert').textContent = active ? '正在处理…' : '生成微信文章 ↗';
+    syncUpdateButtons();
+    renderTitleExample();
+  }
+  function renderFiles() {
+    $('files').textContent = '';
+    inputs.forEach((item, index) => {
+      const li = document.createElement('li'), label = document.createElement('div'), name = document.createElement('strong'), detail = document.createElement('small'), remove = document.createElement('button');
+      label.className = 'file-label'; name.textContent = item.name;
+      detail.textContent = item.path || `${(item.file.size / 1024).toFixed(0)} KB · 本机文件`;
+      remove.className = 'remove'; remove.textContent = '×'; remove.setAttribute('aria-label',`移除 ${item.name}`);
+      remove.addEventListener('click',() => { inputs.splice(index,1); renderFiles(); });
+      label.append(name,detail); li.append(label,remove); $('files').append(li);
+    });
+    controls();
+  }
+  function addFiles(files) {
+    if (active || stopped) return;
+    const rejected = [], officeRejected = [];
+    for (const file of files) {
+      if (!/\.(doc|docx|pdf|ppt|pptx)$/i.test(file.name) || file.name.startsWith('~$') || file.size > 100*1024*1024 || inputs.length >= 30) { rejected.push(file.name); continue; }
+      if (!acceptedSuffix(file.name)) { officeRejected.push(file.name); continue; }
+      if (!inputs.some(item => item.file && item.file.name === file.name && item.file.size === file.size && item.file.lastModified === file.lastModified)) inputs.push({name:file.name,file});
+    }
+    message('inputError',[rejected.length ? `未添加以下文件（仅限 Word、PDF 或 PPT 正式文件，每份最多 100 MB，每批最多 30 份）：${rejected.join('、')}` : '',
+      officeRejected.length ? `${officeRejectNote()}：${officeRejected.join('、')}` : ''].filter(Boolean).join('\n')); renderFiles();
+  }
+  function isValidLocalPath(path, allowPosix) {
+    return /^(?:[a-z]:[\\/]|\\\\)/i.test(path) || ((isMac || allowPosix) && path.startsWith('/'));
+  }
+  function addLocalPaths(rawPaths, preserveInput) {
+    if (active || stopped) return;
+    const paths = rawPaths.map(line => String(line || '').trim().replace(/^"(.*)"$/,'$1')).filter(Boolean);
+    const rejected = [], officeRejected = [];
+    for (const path of paths) {
+      const base = path.split(/[\\/]/).pop() || '';
+      if (!isValidLocalPath(path, !preserveInput) || !/\.(doc|docx|pdf|ppt|pptx)$/i.test(base) || base.startsWith('~$') || inputs.length >= 30) { rejected.push(path); continue; }
+      if (!acceptedSuffix(base)) { officeRejected.push(path); continue; }
+      if (!inputs.some(item => item.path && (isMac ? item.path === path : item.path.toLowerCase() === path.toLowerCase()))) inputs.push({path, name:base});
+    }
+    if (preserveInput) $('path').value = rejected.concat(officeRejected).join('\n');
+    message('inputError',[
+      rejected.length ? (preserveInput ? '部分路径未添加，请检查是否是完整 Word、PDF 或 PPT 文件路径，以及是否超过每批 30 份。' : `未添加以下文件（仅限 Word、PDF 或 PPT 正式文件，每批最多 30 份）：${rejected.map(p => p.split(/[\\/]/).pop() || p).join('、')}`) : '',
+      officeRejected.length ? officeRejectNote() + '。' : ''
+    ].filter(Boolean).join('\n'));
+    renderFiles();
+  }
+  // Tauri 2 原生拖放桥：直接添加本机绝对路径，不经 HTTP 上传
+  window.__r2wxNativeDragState = function(isDragging) {
+    if (active || stopped) { $('drop').classList.remove('drag'); return; }
+    $('drop').classList.toggle('drag', !!isDragging);
+  };
+  window.__r2wxNativeDrop = function(paths) {
+    $('drop').classList.remove('drag');
+    if (active || stopped || !Array.isArray(paths) || !paths.length) return;
+    addLocalPaths(paths, false);
+  };
+
+  $('choose').onclick = () => $('picker').click();
+  $('picker').onchange = () => { addFiles($('picker').files); $('picker').value = ''; };
+  for (const event of ['dragenter','dragover']) $('drop').addEventListener(event,e => {e.preventDefault(); if (!active && !stopped) $('drop').classList.add('drag');});
+  $('drop').addEventListener('dragleave',() => $('drop').classList.remove('drag'));
+  $('drop').addEventListener('drop',e => {e.preventDefault(); $('drop').classList.remove('drag'); if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);});
+  document.addEventListener('dragover',e => e.preventDefault());
+  document.addEventListener('drop',e => e.preventDefault());
+  function addPath() { addLocalPaths($('path').value.split(/\r?\n/), true); }
+  $('addPath').onclick = addPath;
+  $('path').onkeydown = e => {if (e.key === 'Enter' && !e.shiftKey) {e.preventDefault();addPath();}};
+  function updateModes(preset = '', skipControls = false) {
+    document.querySelectorAll('[name=preset]').forEach(el => {el.checked = el.value === preset; el.closest('.mode').classList.toggle('selected',el.checked);});
+    const selected = modes(), names = {summary:'摘要',body:'正文',weekly:'周报'};
+    message('modeLabel',selected[0] === 'auto' ? '自动识别报告类型' : selected[0] === 'slides' ? (office().ppt === false ? 'PDF 逐页转为图片' : 'PDF / PPT 逐页转为图片') : selected.length ? `提取${selected.map(mode => names[mode]).join(' + ')}` : '请至少选择一种提取模式');
+    if (!skipControls) controls();
+  }
+  document.querySelectorAll('[name=preset]').forEach(el => el.onchange = () => {const auto = el.value === 'auto', slides = el.value === 'slides'; if (!slides) {extractionModes = auto ? [] : el.value === 'depth' ? ['summary','body'] : [el.value]; tocEnabled = auto || el.value === 'depth';} reportType = auto || slides ? '自动' : {summary:'点评',depth:'深度',weekly:'周报'}[el.value]; titleStyleManual = false; $('titleStyle').value=reportType; updateModes(el.value);});
+  $('titleStyle').onchange = () => {titleStyleManual = true;};
+  $('toc').onchange = () => {tocEnabled=$('toc').checked;};
+  $('forecastTables').onchange = () => {forecastTablesEnabled=$('forecastTables').checked;};
+  function renderTitleExample() {
+    $('subtitleSep').disabled = !$('titleSubtitle').checked || active || stopped;
+    $('typeSep').disabled = !$('titleType').checked || active || stopped;
+    const sub = $('titleSubtitle').checked ? '[副标题]' + $('subtitleSep').value : '';
+    const typ = $('titleType').checked ? '[报告类型]' + $('typeSep').value : '';
+    message('titleExample',$('titlePrefix').value.trim() + sub + typ + '[报告标题]');
+  }
+  for (const id of ['titlePrefix','subtitleSep','typeSep']) $(id).oninput = renderTitleExample;
+  for (const id of ['titleSubtitle','titleType']) $(id).onchange = renderTitleExample;
+  document.querySelectorAll('[data-mode]').forEach(el => el.onchange = () => {if (el.checked && ['body','weekly'].includes(el.dataset.mode)) document.querySelector(`[data-mode="${el.dataset.mode === 'body' ? 'weekly' : 'body'}"]`).checked = false; extractionModes = [...document.querySelectorAll('[data-mode]:checked')].map(box => box.dataset.mode); updateModes(); const picked = modes(); reportType = picked.includes('weekly') ? '周报' : picked.includes('body') ? '深度' : '点评'; if (!titleStyleManual) $('titleStyle').value = reportType;});
+  function setProgress(text) {const el = $('progressTitle'); el.textContent = text || ''; el.classList.toggle('hidden',!text);}
+  function showLog(id, value) {const text = Array.isArray(value) ? value.join('\n') : String(value || ''); message(id,text); $(id).classList.toggle('hidden',!text); $(id).scrollTop = $(id).scrollHeight;}
+  function showInstall(install = {}) {
+    const running = install.state === 'running', phase = install.phase || 'preparing';
+    $('installProgress').classList.toggle('hidden',!running && install.state !== 'done');
+    $('downloadStep').className = phase === 'downloading' ? 'current' : ['installing','done'].includes(phase) ? 'complete' : '';
+    $('installStep').className = phase === 'installing' ? 'current' : phase === 'done' ? 'complete' : '';
+    $('downloadProgress').classList.toggle('hidden',phase !== 'downloading' || !running);
+    $('installSpinner').classList.toggle('hidden',!running || phase === 'downloading');
+    message('installPhase',({'preparing':'正在准备…','downloading':'正在下载依赖','installing':'正在安装依赖…','done':'✓ 依赖已就绪','error':'安装失败'}[phase] || '正在准备…') + (phase === 'downloading' && install.source ? ' · ' + install.source : ''));
+    $('installDetails').classList.toggle('hidden',!install.log);
+    if(install.state === 'error') $('installDetails').open = true;
+  }
+  let lastDependencies = [];
+  function renderDependencies(list, unknown) {
+    $('dependencies').textContent = '';
+    $('envNote').classList.add('hidden');
+    const summary = $('envSummary');
+    if (!list.length) {summary.textContent = unknown ? '运行环境状态未知，请重新检查' : '正在检查运行环境…'; summary.className = 'env-summary' + (unknown ? ' unknown' : ''); $('dependencies').classList.add('hidden'); return;}
+    const allOk = !unknown && list.every(item => item.ok || item.optional === true);
+    const office = list.filter(item => item.needed_for), missing = office.filter(item => !item.ok);
+    const officeOnly = list.every(item => item.needed_for);
+    const readyNames = office.filter(item => item.ok).map(item => item.name.replace(/^Microsoft | 桌面版$/g,''));
+    summary.textContent = unknown ? '运行环境待检测，请重新检查' : !allOk ? '运行环境未就绪'
+      : officeOnly ? (readyNames.length ? `Microsoft ${readyNames.join(' / ')} 桌面版 · 就绪` : '未检测到 Microsoft Word / PowerPoint 桌面版')
+      : list.every(item => item.ok) ? `运行环境 ${list.length} 项 · 全部就绪` : '运行环境必需项 · 就绪';
+    summary.className = `env-summary ${unknown ? 'unknown' : allOk && readyNames.length ? 'ok' : 'missing'}`;
+    const notes = {word:'未检测到 Word：正文、周报、.doc 与文末三表需要本机 Word 桌面版（WPS 不能替代），标准 .docx 点评与 PDF 不受影响', ppt:'未检测到 PowerPoint：.ppt/.pptx 无法转换，Word 与 PDF 不受影响'};
+    if (!unknown && missing.length) {message('envNote',missing.map(item => item.note || notes[item.needed_for]).join('；')); $('envNote').classList.remove('hidden');}
+    const detail = unknown || !allOk || !officeOnly || missing.some(item => item.needed_for === 'word' && !item.note);
+    $('dependencies').classList.toggle('hidden', !detail);
+    if (!detail) return;
+    list.forEach(item => {const row = document.createElement('div'), dot = document.createElement('span'), text = document.createElement('div'), name = document.createElement('strong'); row.className = `dependency ${unknown ? 'unknown' : item.ok ? 'ok' : 'missing'}`; dot.className = 'dot'; name.textContent = `${item.name} · ${unknown ? '待检测' : item.ok ? '就绪' : '未就绪'}`; text.append(name); if(!unknown && !item.ok && item.detail){const detail=document.createElement('small');detail.textContent=item.detail;text.append(detail);} row.append(dot,text); $('dependencies').append(row);});
+  }
+  let statusSeq = 0, statusFails = 0, lastStatusSig = '';
+  function nextStatusDelay() { return document.hidden ? 60000 : (installRunning ? 1600 : 10000); }
+  function scheduleStatusPoll() {
+    clearTimeout(statusTimer);
+    if (!stopped) statusTimer = setTimeout(() => checkStatus(false), nextStatusDelay());
+  }
+  async function checkStatus(force = false) {
+    if (stopped) return;
+    clearTimeout(statusTimer);
+    const seq = ++statusSeq;
+    let changed = true;
+    try {
+      const data = await api(force ? 'api/status?force=1' : 'api/status');
+      if (stopped || seq !== statusSeq) return;
+      statusFails = 0;
+      const sig = `${active ? 1 : 0}\0${JSON.stringify(data)}`;
+      const manualErrorExpired = manualErrorUntil > 0 && Date.now() > manualErrorUntil;
+      if (!force && !manualErrorExpired && sig === lastStatusSig) {
+        changed = false;
+      } else {
+        lastStatusSig = sig;
+        const dependencies = data.dependencies || [];
+        ready = dependencies.length > 0 && dependencies.every(item => item.ok || item.optional === true);
+        lastDependencies = dependencies;
+        renderDependencies(dependencies);
+        installRunning = data.install?.state === 'running';
+        $('install').classList.toggle('hidden',!dependencies.some(item => !item.ok && item.installable && item.optional !== true) && !installRunning);
+        $('install').disabled = installRunning || active;
+        $('install').textContent = installRunning ? '正在安装…' : '安装缺失依赖';
+        showLog('installLog',data.install?.log);
+        showInstall(data.install);
+        const installError = data.install?.state === 'error' ? '依赖安装失败，请查看日志后重试。' : '';
+        if (installError || Date.now() > manualErrorUntil) { manualErrorUntil = 0; message('dependencyError',installError); }
+        if (data.busy && !active && !installRunning) message('dependencyError','另一个任务正在运行，请等待完成后再生成。');
+        if (data.busy) ready = false;
+        const last = data.last_job;
+        if (last && !active) {
+          const href = new URL(`job/${encodeURIComponent(last.id)}`,location.href).href, text = last.state === 'done' ? '返回结果页' : '查看转换进度';
+          for (const link of [$('lastJob'),$('lastJobTop')]) {link.href = href; link.textContent = text; link.classList.remove('hidden');}
+          setProgress('');
+        } else if (!active) {$('lastJob').classList.add('hidden'); $('lastJobTop').classList.add('hidden');}
+        renderOffice();
+      }
+    } catch (error) {
+      if (stopped || seq !== statusSeq) return;
+      lastStatusSig = '';
+      ready = false; renderDependencies(lastDependencies,true); $('install').classList.add('hidden');
+      statusFails += 1;
+      if (!installRunning || statusFails >= 3) {
+        installRunning = false; showInstall({}); $('installProgress').classList.add('hidden'); showLog('installLog','');
+      }
+      message('dependencyError',`环境检查失败：${error.message}`);}
+    if (changed) controls();
+    scheduleStatusPoll();
+  }
+  $('refresh').onclick = () => checkStatus(true);
+  $('install').onclick = async () => {
+    $('install').disabled = true; installRunning = true; controls(); message('dependencyError',''); showInstall({state:'running',phase:'preparing'});
+    try {await post('api/install',{}); await checkStatus(true);} catch (error) {installRunning = false;
+      showInstall({}); $('installProgress').classList.add('hidden');
+      message('dependencyError',`无法启动安装：${error.message}`); manualErrorUntil = Date.now() + 30000; $('install').disabled = false; controls();}
+  };
+  async function uploadBatchFiles(prepared, uploadTasks) {
+    let cursor = 0, completed = 0, firstError = null;
+    const total = uploadTasks.length;
+    const runWorker = async () => {
+      while (!firstError) {
+        const pos = cursor++;
+        if (pos >= total) return;
+        const task = uploadTasks[pos];
+        setProgress(`正在读取 ${completed + 1}/${total}：${task.item.name}`);
+        try {
+          const uploaded = await api('api/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Filename':encodeURIComponent(task.item.name)},body:task.item.file});
+          prepared[task.index] = {upload:uploaded.id};
+          completed += 1;
+        } catch (error) {
+          if (!firstError) firstError = new Error(`文件“${task.item.name}”读取失败：${error.message}。本批次未提交，已选文件保留，请重试。`);
+          return;
+        }
+      }
+    };
+    const workers = [];
+    const count = Math.min(UPLOAD_CONCURRENCY, total);
+    for (let i = 0; i < count; i++) workers.push(runWorker());
+    await Promise.all(workers);
+    if (firstError) throw firstError;
+  }
+  $('convert').onclick = async () => {
+    if ($('convert').disabled) return;
+    const submitModes = modes();
+    const submitToc = !$('toc').disabled && tocEnabled;
+    const submitForecast = !$('forecastTables').disabled && forecastTablesEnabled;
+    active = true; controls(); message('jobError',''); $('lastJob').classList.add('hidden'); $('lastJobTop').classList.add('hidden'); setProgress('正在准备文件…');
+    const prepared = new Array(inputs.length);
+    const uploadTasks = [];
+    try {
+      for (let index = 0; index < inputs.length; index++) {
+        const item = inputs[index];
+        if (item.path) prepared[index] = {path:item.path};
+        else uploadTasks.push({index, item});
+      }
+      if (uploadTasks.length) await uploadBatchFiles(prepared, uploadTasks);
+      const job = await post('api/jobs',{inputs:prepared,modes:submitModes,toc:submitToc,forecast_tables:submitForecast,report_type:reportType,title_type:$('titleStyle').value,title_prefix:$('titlePrefix').value,
+        title_include_subtitle:$('titleSubtitle').checked,title_subtitle_sep:$('subtitleSep').value,title_include_type:$('titleType').checked,title_type_sep:$('typeSep').value});
+      setProgress('转换已开始，正在打开结果页…');
+      location.assign(new URL(`job/${encodeURIComponent(job.id)}`,location.href));
+    } catch (error) {
+      const uploaded = prepared.filter(item => item && item.upload).map(item => item.upload);
+      if (uploaded.length) post('api/discard',{uploads:uploaded}).catch(() => {});
+      active = false; lastStatusSig = ''; setProgress(''); message('jobError',error.message); controls(); checkStatus(false);
+    }
+  };
+  $('shutdown').onclick = async () => {
+    if (!confirm('关闭工作台会停止本地服务并清理临时结果。请确认需要的文章已经复制。继续关闭？')) return;
+    $('shutdown').disabled = true;
+    try {await post('api/shutdown',{}); stopped = true; clearTimeout(statusTimer); clearTimeout(updatePollTimer); clearTimeout(beatTimer); $('workspace').classList.add('hidden'); $('updateBar').classList.add('hidden'); $('lastJobTop').classList.add('hidden'); $('lastJobTop').removeAttribute('href'); $('stopped').classList.remove('hidden'); $('shutdown').textContent = '已关闭';} catch (error) {message('dependencyError',`关闭失败：${error.message}`); manualErrorUntil = Date.now() + 30000; $('shutdown').disabled = false;}
+  };
+  let beatTimer = 0;
+  function scheduleBeat() {
+    clearTimeout(beatTimer);
+    if (!stopped) beatTimer = setTimeout(beat, document.hidden ? 60000 : 20000);
+  }
+  const beat = () => {
+    clearTimeout(beatTimer);
+    if (stopped) return;
+    post('api/heartbeat',{client}).catch(() => {});
+    scheduleBeat();
+  };
+  window.addEventListener('pagehide',() => {if (!stopped) navigator.sendBeacon(new URL('api/client-release',location.href),JSON.stringify({client}));});
+  window.addEventListener('pageshow',e => {beat(); if (e.persisted) {lastStatusSig = ''; active = false; ready = false; setProgress(''); message('jobError',''); controls(); checkStatus(false);}});
+  document.addEventListener('visibilitychange', () => {
+    if (stopped) return;
+    if (!document.hidden) {
+      beat();
+      checkStatus(false);
+    } else {
+      scheduleBeat();
+      scheduleStatusPoll();
+    }
+  });
+
+  // V4.0 自动更新：状态轮询、内联更新条、手动检查、跳过与 Ed25519 原地应用
+  let updateData = null, updateBarOpen = false, updateApplying = false, updatePollTimer = 0, updateHintTimer = 0, updateStartupRetries = 0, updateCheckingRetries = 0, updateDownloadFails = 0;
+  function hasDownloadableAsset(data) {
+    return !!(data && data.expected_tag && Number.isFinite(data.total_bytes) && data.total_bytes > 0);
+  }
+  function flashUpdateHint(text, ttlMs) {
+    clearTimeout(updateHintTimer);
+    const el = $('checkUpdateHint');
+    el.textContent = text || '';
+    el.classList.toggle('hidden', !text);
+    if (text && ttlMs > 0) updateHintTimer = setTimeout(() => { el.textContent = ''; el.classList.add('hidden'); }, ttlMs);
+  }
+  function setUpdateError(text) {
+    const el = $('updateError');
+    el.textContent = text || '';
+    el.classList.toggle('hidden', !text);
+  }
+  function syncUpdateButtons() {
+    const st = updateData ? updateData.state : 'idle';
+    const busyUpdate = updateApplying || st === 'downloading' || st === 'checking';
+    $('checkUpdate').disabled = stopped || active || updateApplying || st === 'downloading';
+    $('updateNow').disabled = stopped || active || updateApplying || st === 'downloading';
+    $('updateNow').title = active ? '转换进行中，完成后可更新' : '';
+    $('updateSkip').classList.toggle('hidden', updateApplying || st === 'downloading' || st === 'ready');
+    if (busyUpdate) $('updateClose').disabled = updateApplying;
+    else $('updateClose').disabled = false;
+  }
+  function renderUpdate(data, fromManual) {
+    if (!data || typeof data !== 'object') return;
+    updateData = data;
+    const state = data.state || (data.version && data.url ? 'available' : 'idle');
+    const latest = data.latest_version || data.version || '';
+    const releaseUrl = data.release_url || data.url || '';
+    const skipped = data.skipped_version || '';
+    const actionable = !!latest && (state === 'available' || state === 'downloading' || state === 'ready' || (state === 'error' && updateBarOpen));
+    const suppressed = !fromManual && !updateBarOpen && skipped === latest && state === 'available';
+    const pill = $('update');
+    if (actionable && !suppressed) {
+      pill.textContent = `有新版本 ${latest} ↗`;
+      pill.title = '查看更新说明与安装选项';
+      pill.classList.remove('hidden');
+      pill.setAttribute('aria-expanded', String(updateBarOpen));
+    } else {
+      pill.classList.add('hidden');
+      pill.setAttribute('aria-expanded', 'false');
+    }
+    if (fromManual && state === 'available' && latest) updateBarOpen = true;
+    const bar = $('updateBar');
+    bar.classList.toggle('hidden', !updateBarOpen || !actionable || stopped);
+    if (!bar.classList.contains('hidden')) {
+      $('updateTitle').textContent = updateApplying ? `正在安装 ${latest}…` : state === 'downloading' ? `正在下载 ${latest}` : state === 'ready' ? `更新包已就绪 ${latest}` : `发现新版本 ${latest}`;
+      $('updateMeta').textContent = data.current_version ? `当前 ${data.current_version}` : '';
+      const rawNotes = String(data.notes || '').trim();
+      const snippet = rawNotes.length > 320 ? rawNotes.slice(0, 320) + '…' : rawNotes;
+      $('updateNotes').textContent = snippet;
+      $('updateNotes').classList.toggle('hidden', !snippet);
+      const link = $('updateRelease');
+      if (releaseUrl) { link.href = releaseUrl; link.classList.remove('hidden'); }
+      else { link.removeAttribute('href'); link.classList.add('hidden'); }
+      const progWrap = $('updateProgressWrap'), prog = $('updateProgress'), progText = $('updateProgressText');
+      if (state === 'downloading' || updateApplying) {
+        progWrap.classList.remove('hidden');
+        if (updateApplying) {
+          prog.removeAttribute('value'); prog.removeAttribute('max');
+          progText.textContent = '正在校验签名并应用更新，应用将自动重启…';
+        } else if (Number.isFinite(data.total_bytes) && data.total_bytes > 0) {
+          const doneBytes = Math.max(0, Number(data.progress_bytes) || 0);
+          prog.max = data.total_bytes; prog.value = Math.min(doneBytes, data.total_bytes);
+          const pct = Math.min(100, Math.round((doneBytes / data.total_bytes) * 100));
+          progText.textContent = `正在下载更新… ${(doneBytes / 1048576).toFixed(1)} / ${(data.total_bytes / 1048576).toFixed(1)} MB（${pct}%）`;
+        } else {
+          prog.removeAttribute('value'); prog.removeAttribute('max');
+          progText.textContent = '正在下载更新…';
+        }
+      } else {
+        progWrap.classList.add('hidden');
+      }
+      $('updateNow').textContent = updateApplying ? '正在安装…' : state === 'downloading' ? '正在下载…' : '立即更新';
+      if (state === 'error' && data.error) setUpdateError(data.error);
+      else if (!updateApplying) setUpdateError('');
+    }
+    syncUpdateButtons();
+  }
+  async function applyStagedUpdate(data) {
+    const releaseUrl = (data && (data.release_url || data.url)) || '';
+    if (!hasShellUpdater() || !data || !data.staged_artifact_path || !data.manifest_json || !data.signature_text || !data.expected_tag) {
+      if (releaseUrl) { openExternalUrl(releaseUrl); return; }
+      setUpdateError('缺少完整的更新校验信息，请前往发布页手动下载。');
+      return;
+    }
+    updateApplying = true;
+    setUpdateError('');
+    renderUpdate(data, false);
+    try {
+      const outcome = await window.__r2wxShell.applyUpdate({
+        staged_artifact_path: data.staged_artifact_path,
+        manifest_json: data.manifest_json,
+        signature_text: data.signature_text,
+        expected_tag: data.expected_tag
+      });
+      if (outcome === 'fallback') {
+        updateApplying = false;
+        renderUpdate(updateData, false);
+        setUpdateError('无法自动原地更新，已为你打开发布页，请手动下载安装。');
+      } else if (outcome !== 'updated') {
+        updateApplying = false;
+        renderUpdate(updateData, false);
+      }
+    } catch (error) {
+      updateApplying = false;
+      renderUpdate(updateData, false);
+      setUpdateError(`应用更新失败：${error.message || error}。可点击「前往发布页」手动更新。`);
+      if (releaseUrl) openExternalUrl(releaseUrl);
+    }
+  }
+  function scheduleUpdatePoll(delayMs, mode) {
+    clearTimeout(updatePollTimer);
+    if (stopped) return;
+    updatePollTimer = setTimeout(async () => {
+      try {
+        const data = await api('api/update');
+        if (stopped) return;
+        const st = data.state || 'idle';
+        if (mode === 'download') updateDownloadFails = 0;
+        renderUpdate(data, mode === 'manual');
+        if (mode === 'download') {
+          if (st === 'downloading') { scheduleUpdatePoll(400, 'download'); return; }
+          if (st === 'ready') { await applyStagedUpdate(data); return; }
+          if (st === 'error') { setUpdateError(data.error || '下载更新失败，可点击「前往发布页」手动下载。'); return; }
+          return;
+        }
+        if (mode === 'manual') {
+          if (st === 'checking') { scheduleUpdatePoll(600, 'manual'); return; }
+          if (st === 'up_to_date') flashUpdateHint('已是最新版本', 4000);
+          else if (st === 'available') flashUpdateHint('', 0);
+          else flashUpdateHint('检查更新失败', 5000);
+          return;
+        }
+        if (st === 'checking' && updateCheckingRetries < 30) {
+          updateCheckingRetries += 1;
+          scheduleUpdatePoll(1500, 'startup');
+        } else if (st === 'idle' && updateStartupRetries < 5) {
+          updateStartupRetries += 1;
+          scheduleUpdatePoll(1500 + updateStartupRetries * 500, 'startup');
+        }
+      } catch {
+        if (mode === 'download') {
+          updateDownloadFails += 1;
+          if (updateDownloadFails <= 5) { scheduleUpdatePoll(1000, 'download'); return; }
+          if (updateData) updateData = Object.assign({}, updateData, { state: 'error' });
+          renderUpdate(updateData, false);
+          setUpdateError('获取更新下载状态失败，请重试或点击「前往发布页」手动下载。');
+          return;
+        }
+        if (mode === 'manual') flashUpdateHint('检查更新失败', 4000);
+      }
+    }, delayMs);
+  }
+  $('update').onclick = () => {
+    updateBarOpen = !updateBarOpen;
+    if (updateData) renderUpdate(updateData, false);
+  };
+  $('updateClose').onclick = () => {
+    if (updateApplying) return;
+    updateBarOpen = false;
+    if (updateData) renderUpdate(updateData, false);
+  };
+  $('updateRelease').onclick = e => {
+    const href = $('updateRelease').getAttribute('href');
+    if (href && window.__r2wxShell && typeof window.__r2wxShell.openExternal === 'function') {
+      e.preventDefault();
+      openExternalUrl(href);
+    }
+  };
+  $('checkUpdate').onclick = async () => {
+    if ($('checkUpdate').disabled) return;
+    flashUpdateHint('正在检查更新…', 0);
+    setUpdateError('');
+    try {
+      const data = await post('api/update/check', {});
+      renderUpdate(data, true);
+      const st = data.state || 'idle';
+      if (st === 'checking') scheduleUpdatePoll(600, 'manual');
+      else if (st === 'up_to_date') flashUpdateHint('已是最新版本', 4000);
+      else if (st === 'available') flashUpdateHint('', 0);
+      else if (st === 'error') flashUpdateHint('检查更新失败', 5000);
+    } catch (error) {
+      flashUpdateHint('检查更新失败', 4000);
+      if (updateBarOpen) setUpdateError(error.message);
+    }
+  };
+  $('updateNow').onclick = async () => {
+    if ($('updateNow').disabled || !updateData) return;
+    const releaseUrl = updateData.release_url || updateData.url || '';
+    if (!hasShellUpdater() || (updateData.state === 'available' && !hasDownloadableAsset(updateData))) {
+      if (releaseUrl) openExternalUrl(releaseUrl);
+      else setUpdateError('缺少有效的发布页链接，请稍后重试。');
+      return;
+    }
+    if (updateData.state === 'ready' && updateData.staged_artifact_path && updateData.manifest_json && updateData.signature_text && updateData.expected_tag) {
+      await applyStagedUpdate(updateData);
+      return;
+    }
+    setUpdateError('');
+    updateDownloadFails = 0;
+    try {
+      const data = await post('api/update/download', {});
+      updateBarOpen = true;
+      renderUpdate(data, false);
+      if (data.state === 'ready') await applyStagedUpdate(data);
+      else if (data.state === 'downloading') scheduleUpdatePoll(400, 'download');
+      else if (data.state === 'error') setUpdateError(data.error || '下载更新失败，可点击「前往发布页」手动下载。');
+      else if (releaseUrl) openExternalUrl(releaseUrl);
+    } catch (error) {
+      setUpdateError(`无法自动下载更新：${error.message}。可点击「前往发布页」手动下载。`);
+    }
+  };
+  $('updateSkip').onclick = async () => {
+    const version = updateData ? (updateData.latest_version || updateData.version || '') : '';
+    if (!version) return;
+    try {
+      const data = await post('api/update/skip', {version});
+      updateBarOpen = false;
+      renderUpdate(data, false);
+    } catch (error) {
+      setUpdateError(`暂不提示设置失败：${error.message}`);
+    }
+  };
+  async function showUpdate() {
+    try {
+      const data = await api('api/update');
+      renderUpdate(data, false);
+      const st = data.state || 'idle';
+      if (st === 'checking' || st === 'idle') scheduleUpdatePoll(1500, 'startup');
+      else if (st === 'downloading') { updateBarOpen = true; renderUpdate(data, false); scheduleUpdatePoll(400, 'download'); }
+    } catch { /* 版本提示是附带功能，初始检查失败不打扰用户 */ }
+  }
+  controls(); beat(); checkStatus(false); showUpdate();
+})();
+</script>
+</body>
+</html>

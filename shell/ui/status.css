@@ -1,0 +1,104 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f7f6f2;
+  --ink: #203c35;
+  --muted: #6c7c75;
+  --track: #dce5df;
+  --accent: #266550;
+  --accent-hover: #1b513f;
+  --card-line: #d4dfd7;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1e1c;
+    --ink: #e7ede9;
+    --muted: #98a8a0;
+    --track: #2e3834;
+    --accent: #3d9a7b;
+    --accent-hover: #4cb08e;
+    --card-line: #34403b;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); }
+body {
+  display: grid;
+  place-items: center;
+  font: 15px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  user-select: text;
+}
+main {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  max-width: min(680px, calc(100vw - 80px));
+}
+[hidden] { display: none !important; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  font-weight: 600;
+}
+.title { font-size: 18px; font-weight: 600; letter-spacing: 0.4px; }
+#text {
+  margin: 0;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--track);
+  border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.progress { width: 420px; max-width: 100%; display: grid; gap: 10px; }
+.progress .line { display: flex; justify-content: space-between; gap: 16px; white-space: nowrap; }
+#progress-text { overflow: hidden; text-overflow: ellipsis; }
+#percent { color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+.bar > div {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  border-radius: 3px;
+  transition: width 0.2s ease-out;
+}
+.bar.sweep > div {
+  position: absolute;
+  width: 32%;
+  animation: sweep 1.4s linear infinite;
+  transition: none;
+}
+@keyframes sweep { from { left: -32%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .bar.sweep > div { animation-duration: 3s; }
+}
+button {
+  font: inherit;
+  padding: 7px 22px;
+  border-radius: 9px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+button:hover { background: var(--accent-hover); border-color: var(--accent-hover); }

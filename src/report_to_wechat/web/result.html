@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="renderer" content="webkit"><meta name="force-rendering" content="webkit"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="__BASE__"><title>转换结果 · 报告转公众号</title>
+<link rel="icon" href="app-icon.ico">
+<style>
+:root{color-scheme:light;--ink:#203c35;--muted:#6c7c75;--line:#dce5df;--green:#266550;--red:#a93c34}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f4f6f1;color:var(--ink);font:15px/1.65 "Microsoft YaHei","PingFang SC",sans-serif;display:flex;flex-direction:column}
+header{width:100%;max-width:1040px;margin:0 auto;padding:30px 24px 25px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:12px}.mark{width:39px;height:39px;background:var(--green);border-radius:11px;color:white;display:grid;place-items:center;font-size:22px;font-weight:600;flex:none}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:1.4px}
+.brand small.tagline{font-size:12px;letter-spacing:.6px;margin-top:3px}.brand strong{font-size:17px;letter-spacing:.5px}.brand-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+button{font:inherit;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:9px 16px;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease}button.primary{background:var(--green);border-color:var(--green);color:white}button:disabled{opacity:.48;cursor:not-allowed}button:hover:not(:disabled){background:#f4f8f3;border-color:#89a893;box-shadow:0 2px 5px #203c350d}button.primary:hover:not(:disabled){background:#1b513f;border-color:#1b513f}button:focus-visible,a:focus-visible,#report-title:focus-visible{outline:3px solid #b3c8a5;outline-offset:3px}button.quiet{background:transparent}button.small{font-size:13px;padding:5px 11px}
+.update-pill{padding:1px 8px;border:1px solid var(--green);border-radius:9px;background:#f0f6ee;font-size:11px;color:var(--green);line-height:1.6;white-space:nowrap}.update-pill:hover:not(:disabled){background:#e5f0e1;border-color:var(--green)}
+.check-update-btn{padding:1px 6px;border:none;background:transparent;color:var(--muted);font-size:11px;line-height:1.6;white-space:nowrap;border-radius:6px}.check-update-btn:hover:not(:disabled){background:#eef3ee;color:var(--green);box-shadow:none}
+.update-hint{font-size:11px;color:var(--muted);white-space:nowrap}
+.update-wrap{width:100%;max-width:1040px;margin:0 auto;padding:0 24px}.update-bar{background:#fff;border:1px solid #b8d0c0;border-radius:14px;padding:14px 18px;margin-top:16px;font-size:13px}.update-bar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.update-notes{margin:8px 0 0;padding:9px 12px;border-radius:8px;background:#f7faf6;border:1px solid #e6eee8;color:var(--ink);font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:auto}.update-progress{margin-top:10px}.update-progress progress{display:block;width:100%;height:7px;accent-color:var(--green);margin-bottom:5px}.update-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}.update-link{display:inline-block;padding:5px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--green);text-decoration:none;font-size:13px}.update-link:hover{border-color:#89a893;background:#f4f8f3}.update-error{color:var(--red);font-size:12.5px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.hint{font-size:12px;color:var(--muted)}
+#error-actions:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px;font-size:13px}#error-report{color:var(--green);text-decoration:underline;text-underline-offset:3px}#error-actions .hint{color:var(--muted)}#copy-report{padding:5px 12px;font-size:13px}
+.report-modal{position:fixed;inset:0;background:rgba(32,60,53,.42);display:flex;align-items:center;justify-content:center;padding:24px;z-index:1000}.report-modal-card{width:100%;max-width:760px;max-height:82vh;background:#fff;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 40px rgba(32,60,53,.18)}.report-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}.report-modal-actions{display:flex;align-items:center;gap:8px}.report-modal-body{margin:0;padding:16px 18px;overflow:auto;flex:1;background:#f7faf6;font:12.5px/1.7 Consolas,"Microsoft YaHei",monospace;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+#size-note{padding:7px 20px;border-bottom:1px solid var(--line);color:var(--ink);background:#eef1ec;font-size:12.5px;line-height:1.7;text-align:center;overflow-wrap:anywhere}
+main{width:100%;max-width:1040px;margin:0 auto;padding:24px;flex:1;display:flex;flex-direction:column;min-width:0}#files{display:flex;gap:8px;overflow-x:auto;padding:0 0 16px}#files[hidden]{display:none}#files button{flex:0 0 auto;max-width:280px;display:flex;align-items:center;gap:9px;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.6;font-size:13px}#files button.active{background:#f0f6ee;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}#files button.active:hover:not(:disabled){background:#e5f0e1}
+#files button.running{border-color:var(--green)}#files button.pending{background:#f3f5f2;border-color:#e4e9e3;color:#9aa79c}#files button.pending:hover:not(:disabled){background:#eef1ec}
+#files .st{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;line-height:1}#files .st.done{background:var(--green);color:#fff}#files .st.pending{border:2px solid #b3bdb6}#files .st.failed{background:#b2433a;color:#fff;font-weight:700}#files .st.cancelled{border:2px solid #b3bdb6;color:#9aa79c;font-weight:700}
+#files .tab-label{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.preview{display:flex;flex-direction:column;min-width:0;flex:1}.canvas{flex:1;display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}#message{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.7;margin:0;padding:7px 20px;border:none;border-bottom:1px solid #cfe5d3;text-align:center;color:#1b513f;background:#e6f2e8;max-height:150px;overflow:auto}#message.warn{color:#fff;background:#b2433a;border-color:#b2433a;font-weight:600}#message.info{color:var(--ink);background:#eef1ec;border-color:var(--line)}#preview-pool{flex:1;display:flex;flex-direction:column;min-width:0;min-height:420px;background:#fff}#preview-pool iframe{border:none;background:white;flex:1;width:100%;min-height:420px}#preview-loading{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:420px;color:var(--muted);font-size:14px}#report-title{font:500 18px/1.7 "Microsoft YaHei","PingFang SC",sans-serif;color:var(--ink);display:block;width:100%;min-height:58px;padding:14px 18px;margin:0 0 16px;border:1px solid var(--line);border-radius:16px;text-align:center;resize:none;overflow:hidden;overflow-wrap:anywhere;background:#fff}
+.tools{display:flex;gap:10px;flex-wrap:wrap}#copy-status{font-size:12px;min-height:20px;padding-top:8px;color:#52725f}footer{text-align:center;color:#8a978c;font-size:11px;padding:16px 20px 22px}
+@media(max-width:700px){header{padding:18px;align-items:flex-start;flex-direction:column;gap:12px}.update-wrap{padding:0 18px}main{padding:18px}#report-title{font-size:16px}#preview-pool,#preview-pool iframe,#preview-loading{min-height:60vh}.tools{gap:8px}button{padding:9px 12px}}@media(prefers-reduced-motion:reduce){button{transition:none}}
+.program-credit{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;font-family:inherit;color:rgba(35,39,42,.55);font-weight:400}.program-credit>span{white-space:nowrap}.program-credit .author{margin:0 .55em;color:#202225;font-size:1.08em;font-weight:600;font-style:normal;letter-spacing:.28em;line-height:1}
+.page-title{font-size:18px;font-weight:600;line-height:1.5;margin:0 0 16px}
+[hidden]{display:none!important}
+.hidden{display:none!important}
+#title-status{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;padding:14px 18px;margin:0 0 16px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--muted);font-size:16px;letter-spacing:.06em}#title-status.failed{color:#a93c34}
+.spinner{flex:none;width:14px;height:14px;border:2px solid #d8e5dc;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spinner{animation-duration:1.8s}}
+#eta-bar{position:relative;height:4px;background:var(--line);border-radius:2px;overflow:hidden;flex:none}#eta-bar .fill{height:100%;width:0;background:var(--green);border-radius:2px;transition:width .6s ease-out}
+@media (forced-colors:active){#files button.active{outline:2px solid Highlight;outline-offset:-2px}#eta-bar{background:GrayText}#eta-bar .fill{background:Highlight}.update-pill{border-color:Highlight}}#eta-bar.indeterminate .fill{position:absolute;left:-28%;width:28%;transition:none;animation:eta-slide 1.4s ease-in-out infinite}@keyframes eta-slide{to{left:100%}}@media(prefers-reduced-motion:reduce){#eta-bar .fill{transition:none}#eta-bar.indeterminate .fill{animation-duration:3.2s}}
+#console{margin:0;flex:1;width:100%;min-height:420px;overflow:auto;border:none;background:#fff;padding:18px 20px;font:14px/1.9 Consolas,"Microsoft YaHei",monospace;color:#5b6d64;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div id="legacy-browser" style="display:none;padding:14px 18px;background:#fff4e5;border-bottom:1px solid #e7c28b;color:#5b3a12;font-size:14px;line-height:1.7"></div>
+<script>window.modernEngine=({})?.probe??true;</script>
+<script>/* ES5：旧内核或双核浏览器的兼容模式解析不了上一行与主脚本，提示换浏览器而不是留一个点了没反应的页面 */
+(function(){var ok=window.modernEngine===true&&!!(window.fetch&&window.Promise);
+if(ok)return;var box=document.getElementById("legacy-browser");
+box.innerHTML="当前浏览器版本过旧或处于兼容模式，工作台无法运行。请切换到极速模式，或用 Microsoft Edge、Chrome、Firefox 打开这个地址（若已打不开，请重新运行程序）：<br><b></b>";
+box.getElementsByTagName("b")[0].appendChild(document.createTextNode(location.href));box.style.display="block";})();
+</script>
+<header><div class="brand"><div class="mark" aria-hidden="true">文</div><div><div class="brand-title-row"><strong>报告转公众号</strong><span id="version" style="display:inline-block;font-size:11px;color:var(--muted);white-space:nowrap">{{APP_VERSION}}</span><button id="update" type="button" class="update-pill hidden" aria-expanded="false" aria-controls="updateBar"></button><button id="checkUpdate" type="button" class="check-update-btn">检查更新</button><span id="checkUpdateHint" class="update-hint hidden" role="status"></span></div><small class="tagline">东吴研报模板 · Word / PPT 一键转公众号</small></div></div><div><div class="tools"><button id="home" class="quiet">返回主页</button><button id="cancel-job" hidden>取消转换</button><button id="copy-title" disabled>复制标题</button><button class="primary" id="copy" disabled>复制正文</button></div><div id="copy-status" role="status"></div></div></header>
+<div class="update-wrap"><section id="updateBar" class="update-bar hidden" aria-live="polite">
+  <div class="update-bar-head"><strong id="updateTitle"></strong><span id="updateMeta" class="hint"></span></div>
+  <div id="updateNotes" class="update-notes hidden"></div>
+  <div id="updateProgressWrap" class="update-progress hidden"><progress id="updateProgress" aria-label="更新下载进度"></progress><div id="updateProgressText" class="hint"></div></div>
+  <div id="updateError" class="update-error hidden" role="alert"></div>
+  <div class="update-actions">
+    <button id="updateNow" type="button" class="small primary">立即更新</button>
+    <a id="updateRelease" class="small update-link hidden" target="_blank" rel="noopener noreferrer">前往发布页 ↗</a>
+    <button id="updateSkip" type="button" class="small quiet">暂不提示</button>
+    <button id="updateClose" type="button" class="small quiet">收起</button>
+  </div>
+</section></div>
+<main><h1 class="page-title">公众号内容预览</h1><nav id="files" aria-label="切换报告" hidden></nav><section class="preview"><div id="title-status" role="status"><span class="spinner" id="spinner" aria-hidden="true"></span><span id="title-status-text">格式转换中</span></div><textarea id="report-title" rows="1" aria-label="报告标题" placeholder="未识别标题，可在此输入" hidden disabled></textarea><div class="canvas"><div id="message" role="status" hidden></div><div id="size-note" hidden></div><div id="eta-bar" role="progressbar" aria-label="转换进度" aria-valuemin="0" aria-valuemax="100" hidden><div class="fill"></div></div><pre id="console" role="log" aria-label="转换运行状态"></pre><div id="preview-pool" hidden><div id="preview-loading" hidden><span class="spinner" aria-hidden="true"></span><span>加载预览中…</span></div></div></div><div id="error-actions" hidden><button id="copy-report" class="small">复制错误报告</button><a id="error-report" href="#">查看错误报告</a><span class="hint">已脱敏，不含报告内容，可直接发给开发者</span></div></section></main>
+<div id="report-modal" class="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title" hidden><div class="report-modal-card"><div class="report-modal-head"><strong id="report-modal-title">脱敏错误报告</strong><div class="report-modal-actions"><button id="report-modal-copy" type="button" class="small primary">复制错误报告</button><button id="report-modal-close" type="button" class="small quiet">关闭</button></div></div><pre id="report-modal-body" class="report-modal-body"></pre></div></div>
+<footer class="program-credit"><span>Programmed by</span> <span class="author">阳靖</span> <span>with Opus 5.5</span></footer>
+<script>
+const job='__JOB__', viewer=typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+const status=document.querySelector('#message'), sizeStatus=document.querySelector('#size-note'), copyStatus=document.querySelector('#copy-status');
+const consoleBox=document.querySelector('#console'), copyButton=document.querySelector('#copy');
+const previewPool=document.querySelector('#preview-pool'), previewLoading=document.querySelector('#preview-loading');
+const titleStatus=document.querySelector('#title-status'), titleStatusText=document.querySelector('#title-status-text'), spinner=document.querySelector('#spinner');
+const stateWords={queued:'排队中',running:'格式转换中',error:'转换失败',cancelled:'已取消'};
+const IFRAME_POOL_MAX=3;
+const IFRAME_POOL_MAX_BYTES=12*1024*1024;
+const framePool=new Map();
+let activeEntry=null, selected=-1, items=[], jobRunning=true;
+const titleDrafts=new Map(), titleInput=document.querySelector('#report-title'), titleButton=document.querySelector('#copy-title');
+let lastTitleSizeKey='', copyOpSeq=0, bodyCopySeq=0;
+function sizeTitle(){if(titleInput.hidden)return;titleInput.style.height='auto';titleInput.style.height=(titleInput.scrollHeight+2)+'px';}
+new ResizeObserver(()=>{if(!titleInput.hidden)sizeTitle();}).observe(document.querySelector('.preview'));
+titleInput.addEventListener('input',()=>{titleDrafts.set(selected,titleInput.value);titleButton.disabled=!titleInput.value.trim();lastTitleSizeKey=selected+'\n'+titleInput.value;sizeTitle();});
+async function copyPlainTextNativeFirst(text){
+  if(window.__r2wxShell&&typeof window.__r2wxShell.copyRichHtml==='function'){
+    try{await window.__r2wxShell.copyRichHtml('',text);return true;}catch(error){}
+  }
+  try{
+    if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  }catch(error){}
+  return legacyCopy({'text/plain':text});
+}
+titleButton.onclick=async()=>{
+  const title=titleInput.value.trim();
+  if(!title)return;
+  const op=++copyOpSeq, originIndex=selected;
+  const copied=await copyPlainTextNativeFirst(title);
+  if(op!==copyOpSeq||selected!==originIndex||expired)return;
+  if(copied){copyStatus.textContent='标题已复制为纯文本。';}
+  else{titleInput.focus();titleInput.select();copyStatus.textContent=`标题已选中，请按 ${COPY_KEY}，复制结果为纯文本。`;}
+};
+document.querySelector('#home').onclick=()=>{location.assign(document.baseURI);};
+const cancelButton=document.querySelector('#cancel-job'), reportLink=document.querySelector('#error-report'), errorActions=document.querySelector('#error-actions');
+const reportModal=document.querySelector('#report-modal'), reportModalBody=document.querySelector('#report-modal-body');
+function closeReportModal(){reportModal.hidden=true;reportModalBody.textContent='';}
+async function fetchErrorReportText(){
+  const response=await fetch(reportLink.href,{cache:'no-store'});
+  if(!response.ok)throw new Error('结果已清理');
+  return response.text();
+}
+document.querySelector('#copy-report').onclick=async()=>{
+  copyStatus.textContent='正在生成错误报告…';
+  try{
+    const text=await fetchErrorReportText();
+    if(!await copyPlainTextNativeFirst(text))throw new Error('copy failed');
+    copyStatus.textContent='错误报告已复制，可直接粘贴发给开发者。';
+  }catch(error){copyStatus.textContent='未能自动复制，请点「查看错误报告」后全选复制。';}
+};
+reportLink.onclick=async e=>{
+  e.preventDefault();
+  reportModalBody.textContent='正在加载错误报告…';
+  reportModal.hidden=false;
+  try{reportModalBody.textContent=await fetchErrorReportText();}
+  catch(error){reportModalBody.textContent='无法读取错误报告：'+(error.message||error);}
+};
+document.querySelector('#report-modal-close').onclick=closeReportModal;
+document.querySelector('#report-modal-copy').onclick=async()=>{
+  const text=reportModalBody.textContent||'';
+  if(!text)return;
+  if(await copyPlainTextNativeFirst(text))copyStatus.textContent='错误报告已复制，可直接粘贴发给开发者。';
+  else copyStatus.textContent=`未能自动复制，请在弹窗内全选后按 ${COPY_KEY}。`;
+};
+reportModal.onclick=e=>{if(e.target===reportModal)closeReportModal();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!reportModal.hidden)closeReportModal();});
+cancelButton.onclick=async()=>{cancelButton.disabled=true;cancelButton.textContent='正在取消…';try{await post('api/cancel',{job});}catch(error){cancelButton.disabled=false;cancelButton.textContent='取消转换';copyStatus.textContent='取消失败：'+error.message;}};
+async function apiJson(path,options={}){const response=await fetch(new URL(path,document.baseURI),{cache:'no-store',...options});const raw=await response.text();let data;try{data=raw?JSON.parse(raw):{};}catch{throw new Error(`服务返回了无法识别的响应（${response.status}）`);}if(!response.ok)throw new Error(data.error||`请求失败（${response.status}）`);return data;}
+async function post(path,data){return apiJson(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});}
+let expired=false, beatTimer=0, pollTimer=0;
+function markExpired(msg){
+  if(expired)return;
+  expired=true;jobRunning=false;
+  clearTimeout(beatTimer);beatTimer=0;
+  clearTimeout(pollTimer);pollTimer=0;
+  clearFramePool();
+  copyButton.disabled=true;titleButton.disabled=true;titleInput.disabled=true;cancelButton.hidden=true;errorActions.hidden=true;
+  syncUpdateButtons();
+  document.querySelectorAll('#files button').forEach(button=>{button.disabled=true;});
+  status.textContent='⚠ '+msg;status.classList.add('warn');status.classList.remove('info');status.hidden=false;
+}
+function scheduleBeat(){
+  clearTimeout(beatTimer);
+  if(expired)return;
+  beatTimer=setTimeout(beat,document.hidden?60000:20000);
+}
+async function beat(){
+  clearTimeout(beatTimer);beatTimer=0;
+  if(expired)return;
+  try{
+    const data=await post('api/result-heartbeat',{job,viewer});
+    if(expired)return;
+    if(data&&data.alive===false){markExpired('结果已清理，请重新转换。');return;}
+    if(!jobRunning&&pollFails>=3){pollFails=0;show(selected);}
+    else if(!jobRunning){pollFails=0;}
+  }catch(error){
+    if(expired)return;
+    if(!jobRunning&&++pollFails>=3)connLost();
+  }
+  scheduleBeat();
+}
+function release(){navigator.sendBeacon(new URL('api/release',document.baseURI),JSON.stringify({job,viewer}));}
+window.addEventListener('pagehide',release);
+window.addEventListener('pageshow',()=>{if(!expired)beat();});
+document.addEventListener('visibilitychange',()=>{
+  if(expired)return;
+  if(!document.hidden){
+    beat();
+    if(jobRunning)poll();
+  }else{
+    scheduleBeat();
+    if(jobRunning&&pollTimer){clearTimeout(pollTimer);pollTimer=setTimeout(poll,60000);}
+  }
+});
+beat();
+
+// W4 脏检查：未变化的控制台日志不重写 DOM、不触发 scrollHeight 强制布局
+let lastConsoleSig='';
+function renderConsole(index,item){
+  const progress=item.progress||{},total=Number(progress.total)||0,step=Number(progress.step)||0;
+  const logArr=item.log||[], lines=logArr.join('\n');
+  const sig=`${index}\0${item.name}\0${item.state}\0${step}/${total}\0${progress.text||''}\0${lines}\0${item.error||''}`;
+  if(sig===lastConsoleSig)return;
+  lastConsoleSig=sig;
+  const idle={queued:'等待前一份报告完成…',cancelled:'已取消，未开始转换',error:'未能开始转换'};
+  const head=total?`[STEP ${step}/${total}] ${progress.text||''}`:(idle[item.state]||'正在启动转换…');
+  const failure=item.state==='error'?`\n\n${item.error||'转换失败。'}`:'';
+  const atBottom=consoleBox.scrollHeight-consoleBox.scrollTop-consoleBox.clientHeight<24;
+  consoleBox.textContent=`${item.name}\n${head}\n\n${lines}${failure}`;
+  if(atBottom)consoleBox.scrollTop=consoleBox.scrollHeight;
+}
+let shownIndex=-1,serverNow=0,tabsSignature='',activeTabIndex=-1,titleIndex=-1,lastDoneSig='';
+function fmtDuration(seconds){const s=Math.max(0,Math.round(seconds));return s<60?`${s} 秒`:`${Math.floor(s/60)} 分 ${String(s%60).padStart(2,'0')} 秒`;}
+const ETA_HIGH_RATIO=1.5,ETA_HIGH_GAP=30;
+function runningBanner(item){const eta=Number.isFinite(item.eta)?item.eta:null;const run=item.started&&serverNow?serverNow-item.started:null;
+  if(eta==null&&run==null)return '';
+  const high=eta!=null&&Number.isFinite(item.eta_high)&&item.eta_high>=eta*ETA_HIGH_RATIO&&item.eta_high-eta>=ETA_HIGH_GAP?item.eta_high:null;
+  const parts=[];if(eta!=null)parts.push(`预计完成时间 ${fmtDuration(eta)}`+(high!=null?`（可能到 ${fmtDuration(high)}）`:''));if(run!=null)parts.push(`已运行 ${fmtDuration(run)}`);
+  return parts.join('，');}
+function sizeNote(item){const bytes=item.html_bytes;if(!Number.isFinite(bytes)||bytes<0||bytes>10*2**20)return '';
+  const text=`成品 ${(bytes/2**20).toFixed(1)} MB`;
+  return bytes>9*2**20?text+'，接近公众号 10 MB 上限，粘贴后请确认末页完整':text;}
+function connLost(){lastDoneSig='';status.textContent='⚠ 无法连接转换服务，正在重试…（服务可能已退出，可返回主页重新生成）';status.classList.add('warn');status.classList.remove('info');status.hidden=false;}
+const etaBar=document.querySelector('#eta-bar'),etaFill=etaBar.querySelector('.fill'),barMax=new Map(),barTotals=new Map(),barFinished=new Set();
+let barIndex=-1;
+function setBar(index,value){
+  if(index!==barIndex){etaFill.style.transition='none';}
+  if(value==null){etaBar.classList.add('indeterminate');etaBar.removeAttribute('aria-valuenow');etaFill.style.width='';}
+  else{etaBar.classList.remove('indeterminate');etaFill.style.width=(value*100).toFixed(2)+'%';etaBar.setAttribute('aria-valuenow',String(Math.round(value*100)));}
+  if(index!==barIndex){void etaFill.offsetWidth;etaFill.style.transition='';barIndex=index;}
+  etaBar.hidden=false;}
+function runningBar(index,item){
+  const total=item.progress?.total;
+  if(Number.isFinite(total)&&total>0){
+    if(barTotals.has(index)&&total>barTotals.get(index))barMax.delete(index);
+    barTotals.set(index,total);}
+  const raw=Number.isFinite(item.eta_progress)?item.eta_progress:null;
+  if(raw==null&&!barMax.has(index)){setBar(index,null);return;}
+  const value=Math.max(barMax.get(index)||0,raw||0);barMax.set(index,value);setBar(index,value);}
+
+// 只有真的载入了报告 HTML 才放开复制：失效/清理后的同源 404、403 会以 text/plain 或 JSON 渲染出 body
+function frameHasReport(iframeEl){
+  const doc=iframeEl&&iframeEl.contentDocument;
+  return !!doc&&doc.contentType==='text/html'&&!!doc.body&&!!doc.body.querySelector('*');
+}
+// W4 iframe LRU 池（上限 3 槽且总字节 <= 12 MiB）：小报告热切换 <16ms，大报告即时释放解码位图与复制缓存
+function framePoolTotalBytes(){
+  let total=0;
+  framePool.forEach(entry=>{total+=entry.htmlBytes||0;});
+  return total;
+}
+function injectPreviewPerfStyle(entry){
+  const doc=entry.el&&entry.el.contentDocument;
+  if(!doc||!doc.head)return;
+  const style=doc.createElement('style');
+  style.setAttribute('data-r2wx-preview-only','1');
+  style.textContent='body > * { content-visibility: auto; contain-intrinsic-size: auto 320px; }';
+  doc.head.appendChild(style);
+  entry.previewStyle=style;
+  if(typeof doc.addEventListener==='function'){
+    doc.addEventListener('copy',()=>{
+      if(!entry.previewStyle)return;
+      clearTimeout(entry.previewRestoreTimer);
+      setPreviewPerfStyleDisabled(entry,true);
+      entry.previewRestoreTimer=setTimeout(()=>{
+        entry.previewRestoreTimer=0;
+        setPreviewPerfStyleDisabled(entry,false);
+      },0);
+    });
+  }
+}
+function setPreviewPerfStyleDisabled(entry,disabled){
+  if(!entry||!entry.previewStyle)return;
+  entry.previewStyle.disabled=disabled;
+  if(entry.previewStyle.sheet)entry.previewStyle.sheet.disabled=disabled;
+}
+function evictOldestFrame(){
+  const oldestKey=framePool.keys().next().value;
+  if(oldestKey===undefined)return;
+  const oldest=framePool.get(oldestKey);
+  framePool.delete(oldestKey);
+  clearTimeout(oldest.previewRestoreTimer);
+  oldest.previewRestoreTimer=0;
+  oldest.copyCache=null;
+  oldest.previewStyle=null;
+  oldest.el.src='about:blank';
+  if(oldest.el.parentNode)oldest.el.parentNode.removeChild(oldest.el);
+}
+function clearFramePool(){
+  while(framePool.size>0)evictOldestFrame();
+  activeEntry=null;
+  previewLoading.hidden=true;
+}
+function hideAllPooledFrames(keepUrl){
+  framePool.forEach(entry=>{
+    entry.el.hidden=true;
+    if(entry.url!==keepUrl){
+      entry.copyCache=null;
+      clearTimeout(entry.previewRestoreTimer);
+      entry.previewRestoreTimer=0;
+      setPreviewPerfStyleDisabled(entry,false);
+    }
+  });
+}
+function activatePreview(url,htmlBytes){
+  previewPool.hidden=false;
+  hideAllPooledFrames(url);
+  const incomingBytes=Number.isFinite(htmlBytes)&&htmlBytes>0?htmlBytes:0;
+  let entry=framePool.get(url);
+  if(entry){
+    if(incomingBytes>0)entry.htmlBytes=incomingBytes;
+    // LRU 提升到最近使用
+    framePool.delete(url);
+    framePool.set(url,entry);
+    activeEntry=entry;
+    if(entry.loaded){
+      previewLoading.hidden=true;
+      entry.el.hidden=false;
+      copyButton.textContent='复制正文';
+      copyButton.disabled=expired||!entry.valid;
+    }else{
+      previewLoading.hidden=false;
+      entry.el.hidden=true;
+      copyButton.textContent='加载预览中…';
+      copyButton.disabled=true;
+    }
+    return;
+  }
+  while(framePool.size>0&&(framePool.size>=IFRAME_POOL_MAX||framePoolTotalBytes()+incomingBytes>IFRAME_POOL_MAX_BYTES))evictOldestFrame();
+  const el=document.createElement('iframe');
+  el.title='公众号正文';
+  el.setAttribute('sandbox','allow-same-origin');
+  el.hidden=true;
+  entry={url,el,loaded:false,valid:false,copyCache:null,htmlBytes:incomingBytes,previewStyle:null,previewRestoreTimer:0};
+  framePool.set(url,entry);
+  activeEntry=entry;
+  previewLoading.hidden=false;
+  copyButton.textContent='加载预览中…';
+  copyButton.disabled=true;
+  el.addEventListener('load',()=>{
+    if(framePool.get(entry.url)!==entry)return;
+    clearTimeout(entry.previewRestoreTimer);
+    entry.previewRestoreTimer=0;
+    entry.loaded=true;
+    entry.valid=frameHasReport(el);
+    entry.copyCache=null;
+    entry.previewStyle=null;
+    if(entry.valid)injectPreviewPerfStyle(entry);
+    if(activeEntry===entry&&!previewPool.hidden){
+      previewLoading.hidden=true;
+      el.hidden=false;
+      copyButton.textContent='复制正文';
+      copyButton.disabled=expired||!entry.valid;
+    }
+  });
+  previewPool.append(el);
+  el.src=new URL(url,document.baseURI).href;
+}
+
+function updateTabSelection(index){
+  if(activeTabIndex===index)return;
+  activeTabIndex=index;
+  document.querySelectorAll('#files button').forEach((button,i)=>{
+    button.classList.toggle('active',i===index);
+    button.setAttribute('aria-pressed',String(i===index));
+  });
+}
+
+function show(index){if(expired)return;const item=items[index];if(!item)return;
+  if(item.state==='done'&&index===barIndex&&!etaBar.hidden&&!barFinished.has(index)){
+    barFinished.add(index);barMax.set(index,1);setBar(index,1);
+    setTimeout(()=>show(selected),matchMedia('(prefers-reduced-motion: reduce)').matches?0:650);return;}
+  if(index!==shownIndex){copyStatus.textContent='';shownIndex=index;}
+  selected=index;
+  const done=item.state==='done';
+  updateTabSelection(index);
+  if(done){
+    const warningsText=item.warnings?.length?item.warnings.join('\0'):'';
+    const doneSig=`${index}\0${item.url||''}\0${item.title||''}\0${item.self_check||''}\0${item.self_check_hint||''}\0${item.forecast_stripped?1:0}\0${item.forecast_appended?1:0}\0${item.html_bytes??''}\0${warningsText}\0${pollFails>=3?1:0}`;
+    if(doneSig!==lastDoneSig){
+      lastDoneSig=doneSig;
+      lastConsoleSig='';
+      etaBar.hidden=true;
+      errorActions.hidden=true;
+      titleInput.hidden=false;titleStatus.hidden=true;consoleBox.hidden=true;
+      status.classList.toggle('warn',!!item.warnings?.length);
+      status.classList.toggle('info',!item.warnings?.length&&(!item.self_check||item.html_bytes>9*2**20));
+      sizeStatus.hidden=true;
+      const wanted=titleDrafts.get(index)??item.title??'';
+      if(titleIndex!==index||titleInput.value!==wanted){titleInput.value=wanted;titleIndex=index;}
+      titleInput.disabled=false;titleButton.disabled=!titleInput.value.trim();
+      const sizeKey=index+'\n'+titleInput.value;
+      if(sizeKey!==lastTitleSizeKey){lastTitleSizeKey=sizeKey;sizeTitle();}
+      const omitted=item.forecast_stripped?'已按设置省略文末三大财务预测表；':item.forecast_appended?'已按设置在摘要后附上文末三大财务预测表；':'';
+      status.textContent=item.warnings?.length?'⚠ '+omitted+item.warnings.map(w=>w.replace(/^\s*\[warn\]\s*/,'')).join('；'):(item.self_check?`✓ ${omitted}自检通过：${item.self_check}完整保留，可复制到公众号编辑器`:(omitted+(item.self_check_hint||'检查文字、图表和来源后，复制到公众号编辑器')));
+      const size=sizeNote(item);
+      if(size){if(item.warnings?.length){sizeStatus.textContent=size;sizeStatus.hidden=false;}else status.textContent+='；'+size;}
+      status.hidden=!status.textContent;
+      if(pollFails>=3)connLost();
+    }
+    if(item.url&&(!activeEntry||activeEntry.url!==item.url||previewPool.hidden))activatePreview(item.url,item.html_bytes);
+    return;
+  }
+  lastDoneSig='';
+  lastTitleSizeKey='';
+  previewPool.hidden=true;previewLoading.hidden=true;hideAllPooledFrames(null);activeEntry=null;
+  copyButton.textContent='复制正文';copyButton.disabled=true;
+  sizeStatus.hidden=true;
+  errorActions.hidden=item.state!=='error';
+  if(item.state==='error')reportLink.href=new URL(`report/${encodeURIComponent(job)}/${index}`,document.baseURI).href;
+  titleInput.hidden=true;titleStatus.hidden=false;consoleBox.hidden=false;
+  titleInput.disabled=true;titleButton.disabled=true;
+  if(item.state==='running'){status.textContent=runningBanner(item);status.classList.add('info');status.classList.remove('warn');runningBar(index,item);}
+  else if(item.state==='error'){status.textContent='⚠ 转换失败：'+(item.hint||'原因见下方日志。可复制错误报告发给开发者。');status.classList.add('warn');status.classList.remove('info');etaBar.hidden=true;}
+  else{status.textContent='';etaBar.hidden=true;}
+  titleStatusText.textContent=stateWords[item.state]||'处理中';titleStatus.classList.toggle('failed',item.state==='error');spinner.hidden=['error','cancelled'].includes(item.state);
+  renderConsole(index,item);
+  status.hidden=!status.textContent;
+  if(pollFails>=3)connLost();
+}
+
+function findPoolEntry(iframeEl){
+  if(activeEntry&&(!iframeEl||activeEntry.el===iframeEl))return activeEntry;
+  for(const entry of framePool.values()){if(entry.el===iframeEl)return entry;}
+  return null;
+}
+function selectBody(iframeEl){
+  const el=iframeEl||(activeEntry&&activeEntry.el);
+  if(!el||!el.contentDocument)return;
+  const entry=findPoolEntry(el);
+  if(entry){
+    clearTimeout(entry.previewRestoreTimer);
+    entry.previewRestoreTimer=0;
+    setPreviewPerfStyleDisabled(entry,true);
+  }
+  const doc=el.contentDocument;const range=doc.createRange();range.selectNodeContents(doc.body);
+  const selection=el.contentWindow.getSelection();selection.removeAllRanges();selection.addRange(range);el.contentWindow.focus();
+}
+
+// W7：跳过 IMG/BR/HR 排版属性，无下划线时跳过 4 项装饰子属性并缓存父节点计算样式；纯幻灯片文章直出免布局
+const SKIP_TYPO_TAGS={IMG:true,BR:true,HR:true};
+const BASE_TYPO_PROPERTIES=['font-family','font-size','font-weight','font-style','color','line-height','text-align','text-indent','letter-spacing','word-spacing','white-space','word-break','overflow-wrap'];
+const DECORATION_SUB_PROPERTIES=['text-decoration-color','text-decoration-style','text-decoration-thickness','text-underline-offset'];
+function isPureSlidesDoc(doc){
+  const body=doc&&doc.body;
+  if(!body||!body.children||!body.children.length)return false;
+  if((body.textContent||'').trim().length>0)return false;
+  for(let i=0;i<body.children.length;i++){
+    const ch=body.children[i];
+    if(ch.tagName!=='P'||!ch.children||ch.children.length!==1||ch.children[0].tagName!=='IMG')return false;
+  }
+  return true;
+}
+function copyFragment(doc){
+  const section=doc.createElement('section');section.style.cssText=doc.body.style.cssText;
+  for(const property of ['margin','padding','max-width'])section.style.removeProperty(property);
+  if(isPureSlidesDoc(doc)){
+    for(const node of doc.body.childNodes)section.append(node.cloneNode(true));
+    return section.outerHTML;
+  }
+  for(const node of doc.body.childNodes)section.append(node.cloneNode(true));
+  const originals=[doc.body,...doc.body.querySelectorAll('*')],clones=[section,...section.querySelectorAll('*')];
+  const view=doc.defaultView;
+  const styleCache=new Map();
+  originals.forEach((node,index)=>{
+    if(SKIP_TYPO_TAGS[node.tagName])return;
+    const style=view.getComputedStyle(node);
+    styleCache.set(node,style);
+    const cloneStyle=clones[index].style;
+    for(const property of BASE_TYPO_PROPERTIES)cloneStyle.setProperty(property,style.getPropertyValue(property));
+    const decLine=style.getPropertyValue('text-decoration-line');
+    cloneStyle.setProperty('text-decoration-line',decLine);
+    if(decLine&&decLine!=='none'){
+      for(const property of DECORATION_SUB_PROPERTIES)cloneStyle.setProperty(property,style.getPropertyValue(property));
+    }
+    // Chromium's paste cleanup flattens explicit 900 inside a 700-weight parent.
+    if(node.tagName==='STRONG'&&style.fontWeight==='900'&&node.parentElement){
+      const parentStyle=styleCache.get(node.parentElement)||view.getComputedStyle(node.parentElement);
+      if(parentStyle.fontWeight==='700')cloneStyle.fontWeight='bolder';
+    }
+  });
+  return section.outerHTML;
+}
+function prepareCopyPayload(entry){
+  if(entry.copyCache)return entry.copyCache;
+  const doc=entry.el.contentDocument;
+  setPreviewPerfStyleDisabled(entry,true);
+  try{
+    const html=copyFragment(doc);
+    const plain=isPureSlidesDoc(doc)?'':(doc.body.innerText||'');
+    entry.copyCache={html,plain};
+    return entry.copyCache;
+  }finally{
+    setPreviewPerfStyleDisabled(entry,false);
+  }
+}
+function yieldPaintFrame(){
+  return new Promise(resolve=>{
+    let settled=false;
+    const done=()=>{if(!settled){settled=true;resolve();}};
+    if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>setTimeout(done,0));
+    setTimeout(done,50);
+  });
+}
+
+const COPY_KEY=/Mac/i.test(navigator.platform)||/Macintosh/i.test(navigator.userAgent)?'⌘C':'Ctrl+C';
+function legacyCopy(data){let written=false;const onCopy=event=>{for(const [type,value] of Object.entries(data))event.clipboardData.setData(type,value);event.preventDefault();written=true;};
+  document.addEventListener('copy',onCopy);try{document.execCommand('copy');}catch(error){}finally{document.removeEventListener('copy',onCopy);}return written;}
+document.querySelector('#copy').onclick=async()=>{
+  if(!activeEntry||!activeEntry.loaded||!activeEntry.valid)return;
+  const op=++copyOpSeq, bodyOp=++bodyCopySeq, originEntry=activeEntry, originIndex=selected;
+  const isStale=()=>op!==copyOpSeq||selected!==originIndex||activeEntry!==originEntry||previewPool.hidden||expired;
+  copyButton.disabled=true;
+  copyStatus.textContent='正在复制…';
+  try{
+    await yieldPaintFrame();
+    if(isStale())return;
+    const done='已复制文字与 HTML 格式，请粘贴到公众号编辑器。';
+    const {html,plain}=prepareCopyPayload(originEntry);
+    if(isStale())return;
+    // V4.0：Tauri 原生外壳优先走 Rust 二进制 IPC（copy_rich_html），失败或非外壳回退浏览器剪贴板链
+    if(window.__r2wxShell&&typeof window.__r2wxShell.copyRichHtml==='function'){
+      try{
+        await window.__r2wxShell.copyRichHtml(html,plain);
+        if(!isStale())copyStatus.textContent=done;
+        return;
+      }catch(error){
+        if(isStale())return;
+      }
+    }
+    try{
+      if(typeof ClipboardItem!=='function')throw new Error('no ClipboardItem');
+      await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]);
+      if(!isStale())copyStatus.textContent=done;
+    }catch(error){
+      if(isStale())return;
+      if(legacyCopy({'text/html':html,'text/plain':plain})){if(!isStale())copyStatus.textContent=done;}
+      else if(!isStale()){selectBody(originEntry.el);copyStatus.textContent=`浏览器未允许自动复制。正文已选中，请按 ${COPY_KEY}。`;}
+    }
+  }finally{
+    if(bodyOp===bodyCopySeq&&selected===originIndex&&activeEntry===originEntry&&!previewPool.hidden){
+      copyButton.disabled=expired||!originEntry.valid;
+    }
+  }
+};
+
+let pollFails=0, pollSeq=0;
+async function poll(){
+  clearTimeout(pollTimer);pollTimer=0;
+  if(expired)return;
+  const seq=++pollSeq;
+  try{
+    const response=await fetch(new URL('api/jobs/'+job,document.baseURI),{cache:'no-store'});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'无法读取结果');
+    if(expired||seq!==pollSeq)return;
+    pollFails=0;items=data.items;serverNow=data.now||0;jobRunning=data.state!=='done';cancelButton.hidden=!jobRunning;syncUpdateButtons();const container=document.querySelector('#files');container.hidden=items.length<2;
+    const signature=items.map(item=>item.name+' '+item.state).join(' ');
+    if(signature!==tabsSignature){tabsSignature=signature;activeTabIndex=-1;container.textContent='';items.forEach((item,index)=>{const button=document.createElement('button');const st=document.createElement('span');
+      if(item.state==='running'){st.className='spinner';}
+      else{st.className='st '+({done:'done',error:'failed',cancelled:'cancelled'}[item.state]||'pending');st.textContent={done:'✓',error:'!',cancelled:'–'}[item.state]||'';}
+      st.setAttribute('aria-hidden','true');
+      const label=document.createElement('span');label.className='tab-label';label.textContent=item.name.replace(/\.(docx?|pdf|pptx?)$/i,'');
+      button.append(st,label);button.title=item.name+'（'+({done:'已完成',error:'失败',running:'转换中',queued:'等待中',cancelled:'已取消'}[item.state]||item.state)+'）';
+      button.classList.toggle('running',item.state==='running');button.classList.toggle('pending',item.state==='queued');
+      button.onclick=()=>show(index);container.append(button);});}
+    if(selected<0)selected=0;show(selected);
+    if(data.state==='done'){return;}
+  }catch(error){
+    if(expired||seq!==pollSeq)return;
+    if(/结果已清理/.test(error.message)){markExpired(error.message);return;}
+    if(++pollFails>=3)connLost();
+    pollTimer=setTimeout(poll,document.hidden?60000:3000);return;
+  }
+  if(seq===pollSeq&&!expired)pollTimer=setTimeout(poll,document.hidden?60000:1200);
+}
+
+// V4.0 自动更新（与首页共用同一套协议）
+function openExternalUrl(url){
+  if(!url||!/^https:\/\//i.test(url))return;
+  if(window.__r2wxShell&&typeof window.__r2wxShell.openExternal==='function'){
+    window.__r2wxShell.openExternal(url).catch(()=>{window.open(url,'_blank','noopener,noreferrer');});
+    return;
+  }
+  window.open(url,'_blank','noopener,noreferrer');
+}
+function hasShellUpdater(){return !!(window.__r2wxShell&&typeof window.__r2wxShell.applyUpdate==='function');}
+function hasDownloadableAsset(data){return !!(data&&data.expected_tag&&Number.isFinite(data.total_bytes)&&data.total_bytes>0);}
+const uEl=id=>document.getElementById(id);
+let updateData=null,updateBarOpen=false,updateApplying=false,updatePollTimer=0,updateHintTimer=0,updateStartupRetries=0,updateCheckingRetries=0,updateDownloadFails=0;
+function flashUpdateHint(text,ttlMs){
+  clearTimeout(updateHintTimer);
+  const el=uEl('checkUpdateHint');
+  el.textContent=text||'';el.classList.toggle('hidden',!text);
+  if(text&&ttlMs>0)updateHintTimer=setTimeout(()=>{el.textContent='';el.classList.add('hidden');},ttlMs);
+}
+function setUpdateError(text){
+  const el=uEl('updateError');
+  el.textContent=text||'';el.classList.toggle('hidden',!text);
+}
+function syncUpdateButtons(){
+  const st=updateData?updateData.state:'idle';
+  uEl('checkUpdate').disabled=jobRunning||updateApplying||st==='downloading';
+  uEl('updateNow').disabled=jobRunning||updateApplying||st==='downloading';
+  uEl('updateNow').title=jobRunning?'转换进行中，完成后可更新':'';
+  uEl('updateSkip').classList.toggle('hidden',updateApplying||st==='downloading'||st==='ready');
+  uEl('updateClose').disabled=updateApplying;
+}
+function renderUpdate(data,fromManual){
+  if(!data||typeof data!=='object')return;
+  updateData=data;
+  const state=data.state||(data.version&&data.url?'available':'idle');
+  const latest=data.latest_version||data.version||'';
+  const releaseUrl=data.release_url||data.url||'';
+  const skipped=data.skipped_version||'';
+  const actionable=!!latest&&(state==='available'||state==='downloading'||state==='ready'||(state==='error'&&updateBarOpen));
+  const suppressed=!fromManual&&!updateBarOpen&&skipped===latest&&state==='available';
+  const pill=uEl('update');
+  if(actionable&&!suppressed){
+    pill.textContent=`有新版本 ${latest} ↗`;pill.title='查看更新说明与安装选项';
+    pill.classList.remove('hidden');pill.setAttribute('aria-expanded',String(updateBarOpen));
+  }else{pill.classList.add('hidden');pill.setAttribute('aria-expanded','false');}
+  if(fromManual&&state==='available'&&latest)updateBarOpen=true;
+  const bar=uEl('updateBar');
+  bar.classList.toggle('hidden',!updateBarOpen||!actionable);
+  if(!bar.classList.contains('hidden')){
+    uEl('updateTitle').textContent=updateApplying?`正在安装 ${latest}…`:state==='downloading'?`正在下载 ${latest}`:state==='ready'?`更新包已就绪 ${latest}`:`发现新版本 ${latest}`;
+    uEl('updateMeta').textContent=data.current_version?`当前 ${data.current_version}`:'';
+    const rawNotes=String(data.notes||'').trim();
+    const snippet=rawNotes.length>320?rawNotes.slice(0,320)+'…':rawNotes;
+    uEl('updateNotes').textContent=snippet;uEl('updateNotes').classList.toggle('hidden',!snippet);
+    const link=uEl('updateRelease');
+    if(releaseUrl){link.href=releaseUrl;link.classList.remove('hidden');}else{link.removeAttribute('href');link.classList.add('hidden');}
+    const progWrap=uEl('updateProgressWrap'),prog=uEl('updateProgress'),progText=uEl('updateProgressText');
+    if(state==='downloading'||updateApplying){
+      progWrap.classList.remove('hidden');
+      if(updateApplying){prog.removeAttribute('value');prog.removeAttribute('max');progText.textContent='正在校验签名并应用更新，应用将自动重启…';}
+      else if(Number.isFinite(data.total_bytes)&&data.total_bytes>0){
+        const doneBytes=Math.max(0,Number(data.progress_bytes)||0);
+        prog.max=data.total_bytes;prog.value=Math.min(doneBytes,data.total_bytes);
+        const pct=Math.min(100,Math.round((doneBytes/data.total_bytes)*100));
+        progText.textContent=`正在下载更新… ${(doneBytes/1048576).toFixed(1)} / ${(data.total_bytes/1048576).toFixed(1)} MB（${pct}%）`;
+      }else{prog.removeAttribute('value');prog.removeAttribute('max');progText.textContent='正在下载更新…';}
+    }else{progWrap.classList.add('hidden');}
+    uEl('updateNow').textContent=updateApplying?'正在安装…':state==='downloading'?'正在下载…':'立即更新';
+    if(state==='error'&&data.error)setUpdateError(data.error);
+    else if(!updateApplying)setUpdateError('');
+  }
+  syncUpdateButtons();
+}
+async function applyStagedUpdate(data){
+  const releaseUrl=(data&&(data.release_url||data.url))||'';
+  if(!hasShellUpdater()||!data||!data.staged_artifact_path||!data.manifest_json||!data.signature_text||!data.expected_tag){
+    if(releaseUrl){openExternalUrl(releaseUrl);return;}
+    setUpdateError('缺少完整的更新校验信息，请前往发布页手动下载。');return;
+  }
+  updateApplying=true;setUpdateError('');renderUpdate(data,false);
+  try{
+    const outcome=await window.__r2wxShell.applyUpdate({staged_artifact_path:data.staged_artifact_path,manifest_json:data.manifest_json,signature_text:data.signature_text,expected_tag:data.expected_tag});
+    if(outcome==='fallback'){
+      updateApplying=false;renderUpdate(updateData,false);
+      setUpdateError('无法自动原地更新，已为你打开发布页，请手动下载安装。');
+    }else if(outcome!=='updated'){
+      updateApplying=false;renderUpdate(updateData,false);
+    }
+  }catch(error){
+    updateApplying=false;renderUpdate(updateData,false);
+    setUpdateError(`应用更新失败：${error.message||error}。可点击「前往发布页」手动更新。`);
+    if(releaseUrl)openExternalUrl(releaseUrl);
+  }
+}
+function scheduleUpdatePoll(delayMs,mode){
+  clearTimeout(updatePollTimer);
+  updatePollTimer=setTimeout(async()=>{
+    try{
+      const data=await apiJson('api/update');
+      const st=data.state||'idle';
+      if(mode==='download')updateDownloadFails=0;
+      renderUpdate(data,mode==='manual');
+      if(mode==='download'){
+        if(st==='downloading'){scheduleUpdatePoll(400,'download');return;}
+        if(st==='ready'){await applyStagedUpdate(data);return;}
+        if(st==='error'){setUpdateError(data.error||'下载更新失败，可点击「前往发布页」手动下载。');return;}
+        return;
+      }
+      if(mode==='manual'){
+        if(st==='checking'){scheduleUpdatePoll(600,'manual');return;}
+        if(st==='up_to_date')flashUpdateHint('已是最新版本',4000);
+        else if(st==='available')flashUpdateHint('',0);
+        else flashUpdateHint('检查更新失败',5000);
+        return;
+      }
+      if(st==='checking'&&updateCheckingRetries<30){updateCheckingRetries+=1;scheduleUpdatePoll(1500,'startup');}
+      else if(st==='idle'&&updateStartupRetries<5){updateStartupRetries+=1;scheduleUpdatePoll(1500+updateStartupRetries*500,'startup');}
+    }catch{
+      if(mode==='download'){
+        updateDownloadFails+=1;
+        if(updateDownloadFails<=5){scheduleUpdatePoll(1000,'download');return;}
+        if(updateData)updateData=Object.assign({},updateData,{state:'error'});
+        renderUpdate(updateData,false);
+        setUpdateError('获取更新下载状态失败，请重试或点击「前往发布页」手动下载。');
+        return;
+      }
+      if(mode==='manual')flashUpdateHint('检查更新失败',4000);
+    }
+  },delayMs);
+}
+uEl('update').onclick=()=>{updateBarOpen=!updateBarOpen;if(updateData)renderUpdate(updateData,false);};
+uEl('updateClose').onclick=()=>{if(updateApplying)return;updateBarOpen=false;if(updateData)renderUpdate(updateData,false);};
+uEl('updateRelease').onclick=e=>{const href=uEl('updateRelease').getAttribute('href');if(href&&window.__r2wxShell&&typeof window.__r2wxShell.openExternal==='function'){e.preventDefault();openExternalUrl(href);}};
+uEl('checkUpdate').onclick=async()=>{
+  if(uEl('checkUpdate').disabled)return;
+  flashUpdateHint('正在检查更新…',0);setUpdateError('');
+  try{
+    const data=await post('api/update/check',{});
+    renderUpdate(data,true);
+    const st=data.state||'idle';
+    if(st==='checking')scheduleUpdatePoll(600,'manual');
+    else if(st==='up_to_date')flashUpdateHint('已是最新版本',4000);
+    else if(st==='available')flashUpdateHint('',0);
+    else if(st==='error')flashUpdateHint('检查更新失败',5000);
+  }catch(error){flashUpdateHint('检查更新失败',4000);if(updateBarOpen)setUpdateError(error.message);}
+};
+uEl('updateNow').onclick=async()=>{
+  if(uEl('updateNow').disabled||!updateData)return;
+  const releaseUrl=updateData.release_url||updateData.url||'';
+  if(!hasShellUpdater()||(updateData.state==='available'&&!hasDownloadableAsset(updateData))){
+    if(releaseUrl)openExternalUrl(releaseUrl);
+    else setUpdateError('缺少有效的发布页链接，请稍后重试。');
+    return;
+  }
+  if(updateData.state==='ready'&&updateData.staged_artifact_path&&updateData.manifest_json&&updateData.signature_text&&updateData.expected_tag){await applyStagedUpdate(updateData);return;}
+  setUpdateError('');
+  updateDownloadFails=0;
+  try{
+    const data=await post('api/update/download',{});
+    updateBarOpen=true;renderUpdate(data,false);
+    if(data.state==='ready')await applyStagedUpdate(data);
+    else if(data.state==='downloading')scheduleUpdatePoll(400,'download');
+    else if(data.state==='error')setUpdateError(data.error||'下载更新失败，可点击「前往发布页」手动下载。');
+    else if(releaseUrl)openExternalUrl(releaseUrl);
+  }catch(error){setUpdateError(`无法自动下载更新：${error.message}。可点击「前往发布页」手动下载。`);}
+};
+uEl('updateSkip').onclick=async()=>{
+  const version=updateData?(updateData.latest_version||updateData.version||''):'';
+  if(!version)return;
+  try{const data=await post('api/update/skip',{version});updateBarOpen=false;renderUpdate(data,false);}
+  catch(error){setUpdateError(`暂不提示设置失败：${error.message}`);}
+};
+async function showUpdate(){
+  try{
+    const data=await apiJson('api/update');
+    renderUpdate(data,false);
+    const st=data.state||'idle';
+    if(st==='checking'||st==='idle')scheduleUpdatePoll(1500,'startup');
+    else if(st==='downloading'){updateBarOpen=true;renderUpdate(data,false);scheduleUpdatePoll(400,'download');}
+  }catch{}
+}
+syncUpdateButtons();
+showUpdate();
+poll();
+</script>
+</body></html>

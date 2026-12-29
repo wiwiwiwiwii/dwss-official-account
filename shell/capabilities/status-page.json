@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "status-page",
+  "description": "外壳状态页仅允许请求重试连接。",
+  "local": true,
+  "windows": ["main", "main-*"],
+  "permissions": ["allow-retry-connection"]
+}

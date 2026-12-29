@@ -1,0 +1,25 @@
+extend = "../../../pyproject.toml"
+
+[lint]
+extend-select = ["TID251"]
+
+[lint.flake8-tidy-imports.banned-api]
+"datetime.datetime.now".msg = "Inject clock into domain/"
+"datetime.datetime.utcnow".msg = "Inject clock into domain/"
+"datetime.date.today".msg = "Inject clock into domain/"
+"time.time".msg = "Inject clock into domain/"
+"time.monotonic".msg = "Inject clock into domain/"
+"random".msg = "Inject randomness into domain/"
+"secrets".msg = "Inject randomness into domain/"
+"uuid.uuid4".msg = "Inject ID generator into domain/"
+"os.environ".msg = "Pass config into domain/"
+"os.getenv".msg = "Pass config into domain/"
+"pathlib".msg = "Keep filesystem I/O in adapters/"
+"subprocess".msg = "Keep subprocess I/O in adapters/"
+"socket".msg = "Keep network I/O in adapters/"
+"win32com".msg = "Keep Office COM I/O in adapters/"
+"bs4".msg = "Keep HTML parsing library in adapters/"
+"PIL".msg = "Keep image rendering library in adapters/"
+"docx".msg = "Keep python-docx I/O in adapters/"
+"pypdfium2".msg = "Keep PDF rendering library in adapters/"
+"lxml".msg = "Keep XML library in adapters/"

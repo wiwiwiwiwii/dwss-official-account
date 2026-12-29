@@ -1,0 +1,23 @@
+//! 报告转公众号桌面外壳（Tauri 2）。
+
+pub mod bridge;
+pub mod cli;
+pub mod clipboard;
+pub mod commands;
+pub mod geometry;
+pub mod http;
+pub mod identity;
+pub mod layout;
+pub mod lifecycle;
+pub mod logging;
+pub mod payload;
+pub mod payload_io;
+pub mod platform;
+pub mod process;
+pub mod runtime;
+pub mod shell_state;
+pub mod updater;
+pub mod updater_format;
+pub mod updater_handoff;
+pub mod updater_verify;
+pub mod window;

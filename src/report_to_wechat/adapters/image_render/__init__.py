@@ -1,0 +1,141 @@
+"""Public interface for Pillow image rendering, font resolution, flattening, and size budgeting."""
+
+from __future__ import annotations
+
+from report_to_wechat.adapters.image_render.fonts import (
+    MACOS_FONT_CANDIDATES,
+    WINDOWS_FONT_CANDIDATES,
+    FontFace,
+    FontObject,
+    PlatformFontResolver,
+    clear_font_cache,
+    load_font,
+    resolve_font_faces,
+    resolve_font_spec,
+)
+from report_to_wechat.adapters.image_render.image_budget import (
+    LIMIT_BYTES,
+    MAX_WORD_IMAGE_WIDTH,
+    MIN_IMAGE_BYTES,
+    TARGET_BYTES,
+    WordImageScan,
+    compress_word_html,
+    format_size,
+    scan_word_images,
+    warn_if_oversize,
+)
+from report_to_wechat.adapters.image_render.image_codec import (
+    PSNR_MIN,
+    encode_jpeg,
+    encode_near_lossless,
+    psnr,
+    reoptimize_png_bytes,
+)
+from report_to_wechat.adapters.image_render.png_flatten import (
+    WHITE_RGB,
+    flatten_pil_image,
+    flatten_transparent_png,
+    has_transparency,
+)
+from report_to_wechat.adapters.image_render.table_layout import (
+    TableCellSpec,
+    TableRenderRequest,
+    TableRenderResult,
+    TableSpec,
+)
+from report_to_wechat.adapters.image_render.table_renderer import (
+    MAX_TABLE_PX,
+    MAX_TABLE_W,
+    render_table,
+    render_tables_parallel,
+)
+from report_to_wechat.adapters.image_render.toc_renderer import (
+    TocRenderOptions,
+    render_toc,
+)
+from report_to_wechat.adapters.image_render.valuation_parser import (
+    ValuationData,
+    content_signature,
+    find_valuation_table,
+    parse_valuation_table,
+    table_content_signature,
+)
+from report_to_wechat.adapters.image_render.valuation_renderer import (
+    BODY_FONT_PX as VALUATION_BODY_FONT_PX,
+    header_band_heights,
+    render_valuation_from_docx,
+    render_valuation_table,
+    stack_unit,
+)
+from report_to_wechat.adapters.image_render.weekly_heading import (
+    BOTTOM_FRAME_TOP_ROW,
+    SPLIT_ROW,
+    SRC_H,
+    TEXT_BOTTOM_GAP_PX,
+    TILE_H,
+    box_min_height_px,
+    compose_weekly_heading_bg,
+    estimate_lines,
+    is_builtin,
+    repeats_for,
+)
+
+__all__ = [
+    "BOTTOM_FRAME_TOP_ROW",
+    "LIMIT_BYTES",
+    "MACOS_FONT_CANDIDATES",
+    "MAX_TABLE_PX",
+    "MAX_TABLE_W",
+    "MAX_WORD_IMAGE_WIDTH",
+    "MIN_IMAGE_BYTES",
+    "PSNR_MIN",
+    "SPLIT_ROW",
+    "SRC_H",
+    "TARGET_BYTES",
+    "TEXT_BOTTOM_GAP_PX",
+    "TILE_H",
+    "VALUATION_BODY_FONT_PX",
+    "WHITE_RGB",
+    "WINDOWS_FONT_CANDIDATES",
+    "FontFace",
+    "FontObject",
+    "PlatformFontResolver",
+    "TableCellSpec",
+    "TableRenderRequest",
+    "TableRenderResult",
+    "TableSpec",
+    "TocRenderOptions",
+    "ValuationData",
+    "WordImageScan",
+    "box_min_height_px",
+    "clear_font_cache",
+    "compose_weekly_heading_bg",
+    "compress_word_html",
+    "content_signature",
+    "encode_jpeg",
+    "encode_near_lossless",
+    "estimate_lines",
+    "find_valuation_table",
+    "flatten_pil_image",
+    "flatten_transparent_png",
+    "format_size",
+    "has_transparency",
+    "header_band_heights",
+    "is_builtin",
+    "load_font",
+    "parse_valuation_table",
+    "psnr",
+    "render_table",
+    "render_tables_parallel",
+    "render_toc",
+    "render_valuation_from_docx",
+    "render_valuation_table",
+    "reoptimize_png_bytes",
+    "repeats_for",
+    "resolve_font_faces",
+    "resolve_font_spec",
+    "scan_word_images",
+    "stack_unit",
+    "table_content_signature",
+    "warn_if_oversize",
+]

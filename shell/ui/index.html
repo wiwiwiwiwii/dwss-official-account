@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>报告转公众号</title>
+<link rel="stylesheet" href="status.css">
+</head>
+<body>
+<main>
+  <div class="brand">
+    <div class="badge" aria-hidden="true">文</div>
+    <div class="title">报告转公众号</div>
+  </div>
+  <div id="spinner" class="spinner" aria-hidden="true"></div>
+  <p id="text">正在启动本地工作台…</p>
+  <section id="progress" class="progress" hidden>
+    <div class="line"><span id="progress-text"></span><span id="percent"></span></div>
+    <div id="bar" class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+  </section>
+  <button id="retry" type="button" hidden>重试</button>
+</main>
+<script src="status.js"></script>
+</body>
+</html>

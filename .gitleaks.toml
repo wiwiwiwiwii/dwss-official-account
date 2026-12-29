@@ -1,0 +1,31 @@
+title = "report-to-wechat gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exclude build virtualenvs, tool caches, bytecode, packaged release artifacts, and local parity corpora"
+paths = [
+    '''^\.venv/''',
+    '''^\.build-venv/''',
+    '''^\.build-output/''',
+    '''^\.mypy_cache/''',
+    '''^\.pytest_cache/''',
+    '''^\.ruff_cache/''',
+    '''^\.import_linter_cache/''',
+    '''(^|/)__pycache__/''',
+    '''\.pyc$''',
+    '''^\.coverage$''',
+    '''^coverage\.xml$''',
+    '''^release/''',
+    '''^tests/real-parity/''',
+    '''^shell/target/''',
+    '''^shell/vendor/''',
+    '''\.exe$''',
+    '''\.zip$''',
+    '''\.docx$''',
+    '''\.doc$''',
+    '''\.pdf$''',
+    '''\.pptx$''',
+    '''\.ppt$''',
+]
